@@ -104,45 +104,11 @@
   th { font-weight: 600; background: #16264a; position: sticky; top: 0; }
   tr:last-child td { border-bottom: none; }
 
-  /* Phones: turn each table row into a card so every column is readable without sideways scrolling */
+  /* Phones: same table as desktop, scrolls sideways */
   @media (max-width: 700px) {
-    .table-wrap { border: 0; background: none; border-radius: 0; overflow: visible; }
-    table, tbody, tr, td { display: block; width: 100%; }
-    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    tr {
-      margin-bottom: .75rem;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    td {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 1rem;
-      padding: .6rem .9rem;
-      font-size: 1rem;
-      text-align: right;
-    }
-    td::before {
-      content: attr(data-label);
-      flex: 0 0 auto;
-      max-width: 45%;
-      color: var(--muted);
-      font-size: .85rem;
-      text-align: left;
-    }
-    /* first column acts as the card title */
-    td:first-child {
-      display: block;
-      background: var(--line);
-      font-size: 1.1rem;
-      font-weight: 600;
-      text-align: left;
-    }
-    td:first-child::before { display: none; }
-    tr td:last-child { border-bottom: 0; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { table-layout: auto; min-width: 40rem; }
+    th, td { padding: .6rem .75rem; font-size: .9rem; white-space: nowrap; }
   }
 </style>
 </head>
@@ -236,17 +202,25 @@
     const q = filterEl.value.trim().toLowerCase();
     const shown = q ? body.filter(r => r.join(" ").toLowerCase().includes(q)) : body;
 
+    // Show Win and Loss as one "Record" column (for example 2-1)
+    const names = header.map(h => h.trim());
+    const w = names.indexOf("Win"), l = names.indexOf("Loss");
+    const merge = w >= 0 && l >= 0;
+    const cols = header.map((_, i) => i).filter(i => !(merge && i === l));
+    const labelOf = i => (merge && i === w ? "Record" : header[i]);
+    const cellOf = (r, i) => (merge && i === w ? `${r[w] ?? ""}-${r[l] ?? ""}` : (r[i] ?? ""));
+
     const thead = tableEl.createTHead().insertRow();
-    header.forEach(h => {
+    cols.forEach(i => {
       const th = document.createElement("th");
-      th.textContent = h;           // textContent avoids injecting HTML from the sheet
+      th.textContent = labelOf(i);  // textContent avoids injecting HTML from the sheet
       thead.appendChild(th);
     });
 
     const tbody = tableEl.createTBody();
     shown.forEach(r => {
       const tr = tbody.insertRow();
-      header.forEach((h, i) => { const td = tr.insertCell(); td.textContent = r[i] ?? ""; td.dataset.label = h; });
+      cols.forEach(i => { tr.insertCell().textContent = cellOf(r, i); });
     });
 
     statusEl.textContent = "";
