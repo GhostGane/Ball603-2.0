@@ -115,7 +115,8 @@
   .games .empty { color: var(--muted); }
   .game { margin-bottom: .6rem; padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .game-meta { margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
-  .side { display: grid; grid-template-columns: 1fr auto 4.5rem; gap: .75rem; align-items: baseline; padding: .15rem 0; }
+  .side { display: grid; grid-template-columns: .9rem 1fr auto 4.5rem; gap: .5rem; align-items: baseline; padding: .15rem 0; }
+  .side .at { color: var(--muted); }
   .side .tname { overflow-wrap: anywhere; }
   .side .score { color: var(--muted); font-variant-numeric: tabular-nums; }
   .side .score.win { color: var(--text); font-weight: 700; }
@@ -192,25 +193,6 @@
   //   score: [visitor, home], added once the game is final
   //   scrimmage: true for scrimmages
   const GAMES = [
-    // Fri, Dec 4
-    { date: "2026-12-04", time: "6:30 PM", visitor: "Derryfield", home: "Newmarket", score: [43, 52] },
-    { date: "2026-12-04", time: "6:30 PM", visitor: "Sunapee", home: "Nute", score: [32, 41] },
-    { date: "2026-12-04", time: "6:30 PM", visitor: "Profile", home: "Pitt-Canaan", score: [62, 35] },
-    { date: "2026-12-04", time: "6:30 PM", visitor: "Holy Family", home: "Pittsfield", score: [53, 41] },
-    { date: "2026-12-04", time: "6:30 PM", visitor: "Lisbon", home: "Twinfield" },
-    { date: "2026-12-04", time: "7:00 PM", visitor: "Mascenic", home: "Farmington", score: [51, 50] },
-    { date: "2026-12-04", time: "7:00 PM", visitor: "Franklin", home: "Hinsdale", score: [32, 65] },
-    // Mon, Dec 7
-    { date: "2026-12-07", time: "7:00 PM", visitor: "Lisbon", home: "Blue Mountain", scrimmage: true },
-    // Tue, Dec 8
-    { date: "2026-12-08", time: "5:00 PM", visitor: "Lin-Wood", home: "Gorham", score: [26, 61] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Hinsdale", home: "Concord ✝", score: [60, 69] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Derryfield", home: "Holy Family", score: [48, 47] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Pittsfield", home: "Newmarket", score: [33, 67] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Farmington", home: "Nute", score: [66, 34] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Littleton", home: "Profile", score: [61, 46] },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Newport", home: "Sunapee" },
-    { date: "2026-12-08", time: "6:30 PM", visitor: "Mascenic", home: "Lyndenborough", score: [59, 40] },
     // Mon, Dec 14
     { date: "2026-12-14", time: "6:30 PM", visitor: "Groveton", home: "Profile" },
     { date: "2026-12-14", time: "7:00 PM", visitor: "Pittsfield", home: "Epping" },
@@ -341,7 +323,6 @@
     });
     const days = [...byDay.keys()].sort();
     const upcoming = days.filter(d => d >= todayStr);
-    const earlier = days.filter(d => d < todayStr).reverse();
 
     function addGroup(title, list, emptyText) {
       gamesEl.appendChild(el("h2", "", title));
@@ -356,14 +337,16 @@
           const rv = rating.get(g.visitor.toLowerCase()), rh = rating.get(g.home.toLowerCase());
           const pv = rv !== undefined && rh !== undefined ? winChance(rv, rh) : null;
           const ph = pv === null ? null : 1 - pv;
-          const fav = pv === null ? -1 : (pv >= 0.5 ? 0 : 1);
+          const fav = pv === null ? -1 : (pv >= 0.5 ? 1 : 0);
           const sc = g.score || [null, null];
 
+          // Home team on top; the @ marks where the game is played
           [
-            { name: g.visitor, p: pv, pts: sc[0], opp: sc[1] },
-            { name: g.home, p: ph, pts: sc[1], opp: sc[0] }
+            { name: g.home, at: "@", p: ph, pts: sc[1], opp: sc[0] },
+            { name: g.visitor, at: "", p: pv, pts: sc[0], opp: sc[1] }
           ].forEach((side, i) => {
             const row = el("div", "side");
+            row.appendChild(el("span", "at", side.at));
             row.appendChild(el("span", "tname", side.name));
             row.appendChild(el("span", "score" + (side.pts !== null && side.pts > side.opp ? " win" : ""),
               side.pts === null ? "" : String(side.pts)));
@@ -377,7 +360,6 @@
     }
 
     addGroup("Upcoming games", upcoming, "No upcoming games yet.");
-    if (earlier.length) addGroup("Earlier games", earlier);
   }
 
   // Ra = team A's Wtd RPI, Rb = team B's Wtd RPI
