@@ -50,16 +50,54 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  button {
-    padding: .55rem 1rem;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    background: var(--accent);
-    color: #fff;
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #status:empty { display: none; }
+
+  .tabs { display: flex; gap: .25rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .tab {
+    flex: 1 1 0;
+    max-width: 12rem;
+    min-height: 44px;
+    padding: .5rem 1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--muted);
     font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
     cursor: pointer;
   }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+  .result {
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1rem;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .result .big { font-size: clamp(2.5rem, 12vw, 4rem); font-weight: 700; line-height: 1.1; color: #ff7a1a; }
+  .result .text { margin-top: .25rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .result .detail { margin-top: .25rem; color: var(--muted); font-size: .9rem; }
+  .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .picker label { display: block; margin-bottom: .35rem; color: var(--muted); font-size: .9rem; }
+  select {
+    width: 100%;
+    min-height: 44px;
+    padding: .55rem 2.25rem .55rem .75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239aa8c4' stroke-width='2'/></svg>") no-repeat right .75rem center / 12px 8px;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  @media (max-width: 700px) { .picker { grid-template-columns: 1fr; } }
   .table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   th, td { padding: .5rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: clamp(.7rem, 1.6vw, 1rem); }
@@ -115,13 +153,37 @@
   </button>
   <p id="status" role="status">Loading…</p>
 
-  <div class="toolbar">
-    <input type="search" id="filter" placeholder="Search team" aria-label="Search team">
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" id="tab-teams" type="button" role="tab" aria-selected="true" aria-controls="panel-teams">Teams</button>
+    <button class="tab" id="tab-predictions" type="button" role="tab" aria-selected="false" aria-controls="panel-predictions">Predictions</button>
   </div>
 
-  <div class="table-wrap">
-    <table id="table"></table>
-  </div>
+  <section id="panel-teams" role="tabpanel" aria-labelledby="tab-teams">
+    <div class="toolbar">
+      <input type="search" id="filter" placeholder="Search team" aria-label="Search team">
+    </div>
+    <div class="table-wrap">
+      <table id="table"></table>
+    </div>
+  </section>
+
+  <section id="panel-predictions" role="tabpanel" aria-labelledby="tab-predictions" hidden>
+    <div class="result" aria-live="polite">
+      <div class="big" id="result-big">&ndash;</div>
+      <div class="text" id="result-text">Pick two teams to see the matchup.</div>
+      <div class="detail" id="result-detail"></div>
+    </div>
+    <div class="picker">
+      <div>
+        <label for="team-a">Team A</label>
+        <select id="team-a" disabled><option>Loading…</option></select>
+      </div>
+      <div>
+        <label for="team-b">Team B</label>
+        <select id="team-b" disabled><option>Loading…</option></select>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -137,7 +199,13 @@
   const statusEl = document.getElementById("status");
   const tableEl = document.getElementById("table");
   const filterEl = document.getElementById("filter");
+  const teamA = document.getElementById("team-a");
+  const teamB = document.getElementById("team-b");
+  const resultBig = document.getElementById("result-big");
+  const resultText = document.getElementById("result-text");
+  const resultDetail = document.getElementById("result-detail");
   let rows = [];
+  let teams = [];
 
   // Small CSV parser that handles quoted fields, commas and newlines inside quotes.
   function parseCSV(text) {
@@ -184,6 +252,70 @@
     statusEl.textContent = "";
   }
 
+  // Fill both dropdowns from the "Name" and "Wtd RPI" columns of the table.
+  function buildPredictions() {
+    const [header, ...body] = rows;
+    const names = header.map(h => h.trim());
+    const nameIdx = names.indexOf("Name");
+    const rpiIdx = names.indexOf("Wtd RPI");
+    if (nameIdx < 0 || rpiIdx < 0) {
+      statusEl.className = "error";
+      statusEl.textContent = "Couldn't find the Name and Wtd RPI columns in the sheet.";
+      return;
+    }
+    teams = body
+      .map(r => ({ name: (r[nameIdx] || "").trim(), rpi: parseFloat(r[rpiIdx]) }))
+      .filter(t => t.name && Number.isFinite(t.rpi))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    [teamA, teamB].forEach(sel => {
+      sel.innerHTML = "";
+      sel.add(new Option("Choose a team", ""));
+      teams.forEach((t, i) => sel.add(new Option(t.name, String(i))));
+      sel.disabled = false;
+    });
+    updatePrediction();
+  }
+
+  // Ra = team A's Wtd RPI, Rb = team B's Wtd RPI
+  // result = (Ra - Ra*Rb) / (Ra + Rb - 2*Ra*Rb)
+  function updatePrediction() {
+    const a = teams[teamA.value], b = teams[teamB.value];
+    resultDetail.textContent = "";
+    if (!a || !b) {
+      resultBig.textContent = "–";
+      resultText.textContent = "Pick two teams to see the matchup.";
+      return;
+    }
+    if (a === b) {
+      resultBig.textContent = "–";
+      resultText.textContent = "Pick two different teams.";
+      return;
+    }
+    const ra = a.rpi, rb = b.rpi;
+    const denom = ra + rb - 2 * ra * rb;
+    if (denom === 0) {
+      resultBig.textContent = "–";
+      resultText.textContent = "This matchup can't be calculated.";
+      return;
+    }
+    const result = (ra - ra * rb) / denom;
+    resultBig.textContent = (result * 100).toFixed(1) + "%";
+    resultText.textContent = `Chance ${a.name} beats ${b.name}`;
+    resultDetail.textContent = `Ra = ${ra}, Rb = ${rb}. Result: ${result.toFixed(4)}`;
+  }
+
+  function showTab(name, updateHash) {
+    ["teams", "predictions"].forEach(n => {
+      const on = n === name;
+      document.getElementById("tab-" + n).setAttribute("aria-selected", String(on));
+      document.getElementById("panel-" + n).hidden = !on;
+    });
+    if (updateHash) {
+      history.replaceState(null, "", name === "predictions" ? "#predictions" : location.pathname + location.search);
+    }
+  }
+
   async function load() {
     statusEl.className = "";
     statusEl.textContent = "Loading…";
@@ -202,6 +334,7 @@
         .filter(r => r.some(cell => cell.trim() !== ""));
       if (!rows.length) { statusEl.textContent = "The sheet is empty."; tableEl.innerHTML = ""; return; }
       render();
+      buildPredictions();
     } catch (err) {
       statusEl.className = "error";
       statusEl.textContent = "Couldn't load the sheet. Check that it's published to the web as CSV and the link is correct.";
@@ -210,6 +343,11 @@
   }
 
   filterEl.addEventListener("input", render);
+  teamA.addEventListener("change", updatePrediction);
+  teamB.addEventListener("change", updatePrediction);
+  document.getElementById("tab-teams").addEventListener("click", () => showTab("teams", true));
+  document.getElementById("tab-predictions").addEventListener("click", () => showTab("predictions", true));
+  showTab(location.hash === "#predictions" ? "predictions" : "teams", false);
   document.getElementById("logo").addEventListener("click", () => location.reload());
   load();
 </script>
