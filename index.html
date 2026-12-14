@@ -1,224 +1,173 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Earnings">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Earnings</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet Data</title>
 <style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7385;
+    --line: #dde1ea;
+    --accent: #2563eb;
+    --error: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171f;
+      --surface: #1c212c;
+      --text: #e8ebf2;
+      --muted: #9aa3b5;
+      --line: #2e3544;
+      --accent: #7aa2ff;
+      --error: #ff8a80;
+    }
+  }
   * { box-sizing: border-box; }
-  html, body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-    background: #f4f4f2;
-  }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #f4f4f2;
-    color: #1a1a1a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
     margin: 0;
-    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    padding: 2rem 1rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
   }
-  .card {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 32px 28px;
-    max-width: 380px;
-    width: 100%;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-    text-align: center;
+  main { max-width: 56rem; margin: 0 auto; }
+  h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+  #status { margin: 0 0 1rem; color: var(--muted); }
+  #status.error { color: var(--error); }
+  .toolbar { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  input[type="search"] {
+    flex: 1 1 14rem;
+    padding: .55rem .75rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
   }
-  #clockBtn {
-    width: 100%;
-    padding: 16px;
-    font-size: 17px;
-    font-weight: 600;
-    border: none;
-    border-radius: 10px;
-    background: #1a1a1a;
+  button {
+    padding: .55rem 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    background: var(--accent);
     color: #fff;
+    font: inherit;
     cursor: pointer;
-    margin-bottom: 24px;
-    transition: background 0.15s, transform 0.1s;
   }
-  #clockBtn:hover { background: #333; }
-  #clockBtn:active { transform: scale(0.98); }
-  #clockBtn.active { background: #b3261e; }
-  #clockBtn.active:hover { background: #931f19; }
-
-  .stats {
-    background: #f4f4f2;
-    border-radius: 12px;
-    padding: 24px;
-  }
-  .stat-label {
-    font-size: 13px;
-    color: #666;
-    margin: 0 0 6px;
-  }
-  .stat-value {
-    font-size: 32px;
-    font-weight: 700;
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-  .rate-note {
-    font-size: 12px;
-    color: #999;
-    margin: 6px 0 0;
-  }
-  #resetBtn {
-    width: 100%;
-    padding: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    background: #fff;
-    color: #666;
-    cursor: pointer;
-    margin-top: 16px;
-    transition: background 0.15s, transform 0.1s, opacity 0.15s;
-  }
-  #resetBtn:hover { background: #f4f4f2; }
-  #resetBtn:active { transform: scale(0.98); }
-  #resetBtn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  #resetBtn:disabled:hover { background: #fff; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: .6rem .85rem; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-weight: 600; background: var(--bg); position: sticky; top: 0; }
+  tr:last-child td { border-bottom: none; }
 </style>
 </head>
 <body>
+<main>
+  <h1>Sheet data</h1>
+  <p id="status" role="status">Loading…</p>
 
-<div class="card">
-  <button id="clockBtn">Clock in</button>
-
-  <div class="stats">
-    <p class="stat-label">Earned</p>
-    <p class="stat-value" id="moneyOut">$0.00</p>
-    <p class="rate-note">$13.50 / hour</p>
-    <p class="rate-note" id="hoursOut">0.00 hours worked</p>
+  <div class="toolbar">
+    <input type="search" id="filter" placeholder="Filter rows" aria-label="Filter rows">
+    <button id="refresh" type="button">Refresh</button>
   </div>
 
-  <button id="resetBtn">Reset</button>
-</div>
+  <div class="table-wrap">
+    <table id="table"></table>
+  </div>
+</main>
 
 <script>
-  const RATE = 13.50;
-  const SS_RATE = 0.062;
-  const MEDICARE_RATE = 0.014;
-  const STORAGE_KEY = 'clockTrackerState';
-  const btn = document.getElementById('clockBtn');
-  const moneyOut = document.getElementById('moneyOut');
-  const hoursOut = document.getElementById('hoursOut');
-  const resetBtn = document.getElementById('resetBtn');
+  // 1. In Google Sheets: File → Share → Publish to web → choose the sheet → CSV → Publish.
+  // 2. Paste the link it gives you here.
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSaC5WTDjfffSTuthRM1KQ-omLDmLlmOPY2D0No3hfV0-qxa1uMDliWyD13ndImn4x25wun_k82msTr/pub?gid=1059921887&single=true&output=csv";
 
-  let startTime = null;      // timestamp (ms) of current clock-in, or null if not running
-  let elapsedBeforePause = 0; // seconds accumulated from previous sessions this "shift"
-  let intervalId = null;
+  // The part of the sheet to show: N2:V27 (zero-based indexes: rows 1–26, columns 13–21).
+  // Row 2 is used as the header row.
+  const FIRST_ROW = 1, LAST_ROW = 26;
+  const FIRST_COL = 13, LAST_COL = 21;
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      startTime,
-      elapsedBeforePause
-    }));
-  }
+  const statusEl = document.getElementById("status");
+  const tableEl = document.getElementById("table");
+  const filterEl = document.getElementById("filter");
+  let rows = [];
 
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (saved) {
-        startTime = saved.startTime;
-        elapsedBeforePause = saved.elapsedBeforePause || 0;
-      }
-    } catch (e) {
-      // no valid saved state
+  // Small CSV parser that handles quoted fields, commas and newlines inside quotes.
+  function parseCSV(text) {
+    const out = [];
+    let row = [], field = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') inQuotes = false;
+        else field += c;
+      } else if (c === '"') inQuotes = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); field = "";
+        out.push(row); row = [];
+      } else field += c;
     }
-  }
-
-  function currentElapsedSeconds() {
-    if (startTime) {
-      return elapsedBeforePause + (Date.now() - startTime) / 1000;
-    }
-    return elapsedBeforePause;
+    if (field !== "" || row.length) { row.push(field); out.push(row); }
+    return out;
   }
 
   function render() {
-    const elapsedSeconds = currentElapsedSeconds();
-    const gross = (elapsedSeconds / 3600) * RATE;
-    const net = gross * (1 - SS_RATE - MEDICARE_RATE);
-    moneyOut.textContent = '$' + net.toFixed(2);
-    hoursOut.textContent = (elapsedSeconds / 3600).toFixed(2) + ' hours worked';
-    updateResetVisibility();
+    tableEl.innerHTML = "";
+    if (!rows.length) return;
+    const [header, ...body] = rows;
+    const q = filterEl.value.trim().toLowerCase();
+    const shown = q ? body.filter(r => r.join(" ").toLowerCase().includes(q)) : body;
+
+    const thead = tableEl.createTHead().insertRow();
+    header.forEach(h => {
+      const th = document.createElement("th");
+      th.textContent = h;           // textContent avoids injecting HTML from the sheet
+      thead.appendChild(th);
+    });
+
+    const tbody = tableEl.createTBody();
+    shown.forEach(r => {
+      const tr = tbody.insertRow();
+      header.forEach((_, i) => { tr.insertCell().textContent = r[i] ?? ""; });
+    });
+
+    statusEl.textContent = `${shown.length} of ${body.length} rows`;
   }
 
-  function updateResetVisibility() {
-    const earned = parseFloat(moneyOut.textContent.replace('$', ''));
-    resetBtn.disabled = !!startTime || earned === 0;
-  }
-
-  function startTicking() {
-    clearInterval(intervalId);
-    intervalId = setInterval(render, 250);
-  }
-
-  function stopTicking() {
-    clearInterval(intervalId);
-    intervalId = null;
-  }
-
-  btn.addEventListener('click', () => {
-    if (!startTime) {
-      // Clock in
-      startTime = Date.now();
-      btn.textContent = 'Clock out';
-      btn.classList.add('active');
-      startTicking();
-    } else {
-      // Clock out
-      elapsedBeforePause = currentElapsedSeconds();
-      startTime = null;
-      btn.textContent = 'Clock in';
-      btn.classList.remove('active');
-      stopTicking();
+  async function load() {
+    statusEl.className = "";
+    statusEl.textContent = "Loading…";
+    if (CSV_URL.startsWith("PASTE_")) {
+      statusEl.className = "error";
+      statusEl.textContent = "Add your published CSV link to CSV_URL in the page's script.";
+      return;
     }
-    saveState();
-    render();
-  });
-
-  resetBtn.addEventListener('click', () => {
-    elapsedBeforePause = 0;
-    saveState();
-    render();
-  });
-
-  document.body.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-
-  // Recompute immediately whenever the tab/app becomes visible again,
-  // in case background timers were paused by the OS.
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) render();
-  });
-  window.addEventListener('pageshow', render);
-
-  // Restore any in-progress or paused session on load
-  loadState();
-  if (startTime) {
-    btn.textContent = 'Clock out';
-    btn.classList.add('active');
-    startTicking();
+    try {
+      const res = await fetch(CSV_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const all = parseCSV(await res.text());
+      rows = all
+        .slice(FIRST_ROW, LAST_ROW + 1)
+        .map(r => r.slice(FIRST_COL, LAST_COL + 1))
+        .filter(r => r.some(cell => cell.trim() !== ""));
+      if (!rows.length) { statusEl.textContent = "The sheet is empty."; tableEl.innerHTML = ""; return; }
+      render();
+    } catch (err) {
+      statusEl.className = "error";
+      statusEl.textContent = "Couldn't load the sheet. Check that it's published to the web as CSV and the link is correct.";
+      console.error(err);
+    }
   }
-  render();
-</script>
 
+  filterEl.addEventListener("input", render);
+  document.getElementById("refresh").addEventListener("click", load);
+  load();
+</script>
 </body>
 </html>
