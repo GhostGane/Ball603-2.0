@@ -172,31 +172,39 @@
       </div>
     </div>
 
-    <div class="games" id="games"></div>
+    <div class="games" id="games"><p class="empty">Loading games…</p></div>
   </section>
 </main>
 
 <script>
-  // 1. In Google Sheets: File → Share → Publish to web → choose the sheet → CSV → Publish.
-  // 2. Paste the link it gives you here.
-  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSaC5WTDjfffSTuthRM1KQ-omLDmLlmOPY2D0No3hfV0-qxa1uMDliWyD13ndImn4x25wun_k82msTr/pub?gid=1059921887&single=true&output=csv";
+  // Games come from the Ball603 API (D-IV boys basketball, current season).
+  const GAMES_URL = "https://ball603.com/.netlify/functions/get-games?" +
+    new URLSearchParams({ division: "D-IV", gender: "Boys", season: "2026-27", sport: "basketball" });
+  const DAYS_AHEAD = 7;   // how many days to list, starting today
 
-  // The part of the sheet to show: N1:V27 (zero-based indexes: rows 0–26, columns 13–21).
-  // Row 1 is used as the header row.
-  const FIRST_ROW = 0, LAST_ROW = 26;
-  const FIRST_COL = 13, LAST_COL = 21;
-
-  // Games shown in the Predictions tab, one per line.
-  //   date: YYYY-MM-DD    time: as shown on the schedule
-  //   visitor / home: use the same team names as the Name column in the sheet
-  //                   (a team that isn't in the sheet just shows "n/a" instead of a chance)
-  //   score: [visitor, home], added once the game is final
-  //   scrimmage: true for scrimmages
-  const GAMES = [
-    // Mon, Dec 14
-    { date: "2026-12-14", time: "6:30 PM", visitor: "Groveton", home: "Profile" },
-    { date: "2026-12-14", time: "7:00 PM", visitor: "Pittsfield", home: "Epping" },
+  // The D-IV boys basketball teams (add a line here if a team is missing from the table)
+  const TEAMS = [
+    "Colebrook", "Concord ✝", "Derryfield", "Epping", "Farmington", "Franklin", "Gorham", "Groveton",
+    "Hinsdale", "Holy Family", "Lin-Wood", "Lisbon", "Littleton", "Lyndenborough", "Mascenic",
+    "Moultonborough", "Mount Royal", "Newmarket", "Newport", "Nute", "Pitt-Canaan", "Pittsfield",
+    "Portsmouth ✝", "Profile", "Sunapee", "Woodsville"
   ];
+
+  // API team names that are written differently from the names above
+  const NAME_ALIASES = {
+    "concord christian": "Concord ✝",
+    "portsmouth christian": "Portsmouth ✝",
+    "pittsburg-canaan": "Pitt-Canaan",
+    "wilton-lyndeborough": "Lyndenborough"
+  };
+  const TEAM_BY_LOWER = new Map(TEAMS.map(t => [t.toLowerCase(), t]));
+  const canonName = n => {
+    const k = String(n || "").trim().toLowerCase();
+    return NAME_ALIASES[k] || TEAM_BY_LOWER.get(k) || String(n || "").trim();
+  };
+
+  // Weighted win %: a road win counts more than a home win, and a home loss hurts more than a road loss
+  const WEIGHT = { homeWin: 0.6, awayWin: 1.4, homeLoss: 1.4, awayLoss: 0.6 };
 
   const statusEl = document.getElementById("status");
   const tableEl = document.getElementById("table");
@@ -209,28 +217,8 @@
   const gamesEl = document.getElementById("games");
   let rows = [];
   let teams = [];
-
-  // Small CSV parser that handles quoted fields, commas and newlines inside quotes.
-  function parseCSV(text) {
-    const out = [];
-    let row = [], field = "", inQuotes = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (inQuotes) {
-        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-        else if (c === '"') inQuotes = false;
-        else field += c;
-      } else if (c === '"') inQuotes = true;
-      else if (c === ",") { row.push(field); field = ""; }
-      else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i++;
-        row.push(field); field = "";
-        out.push(row); row = [];
-      } else field += c;
-    }
-    if (field !== "" || row.length) { row.push(field); out.push(row); }
-    return out;
-  }
+  let games = null;        // null until the API answers
+  let gamesError = false;
 
   function render() {
     tableEl.innerHTML = "";
@@ -250,7 +238,7 @@
     const thead = tableEl.createTHead().insertRow();
     cols.forEach(i => {
       const th = document.createElement("th");
-      th.textContent = labelOf(i);  // textContent avoids injecting HTML from the sheet
+      th.textContent = labelOf(i);  // textContent avoids injecting HTML from the data
       thead.appendChild(th);
     });
 
@@ -271,7 +259,7 @@
     const rpiIdx = names.indexOf("Wtd RPI");
     if (nameIdx < 0 || rpiIdx < 0) {
       statusEl.className = "error";
-      statusEl.textContent = "Couldn't find the Name and Wtd RPI columns in the sheet.";
+      statusEl.textContent = "Couldn't find the Name and Wtd RPI columns.";
       return;
     }
     teams = body
@@ -286,7 +274,6 @@
       sel.disabled = false;
     });
     updatePrediction();
-    renderGames();
   }
 
   // Chance that the team rated ra beats the team rated rb:
@@ -305,61 +292,200 @@
 
   const minutesOf = t => {
     const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(t || "");
-    return m ? (Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0)) * 60 + Number(m[2]) : 0;
+    return m ? (Number(m[1]) % 12 + (m[3].toUpperCase() === "PM" ? 12 : 0)) * 60 + Number(m[2]) : 1440;
   };
 
-  // Lists the games by day, each team with its chance of winning
+  const toNum = v => (v === null || v === undefined || v === "" ? NaN : Number(v));
+
+  // Turn one game from the API into the shape the page uses
+  function normalizeGame(g) {
+    const status = String(g.status || "").toLowerCase();
+    const final = status === "final";
+    const away = toNum(g.away_score), home = toNum(g.home_score);
+    const hasScore = Number.isFinite(away) && Number.isFinite(home) && (final || away + home > 0);
+    return {
+      date: g.date,
+      time: /\d/.test(g.time || "") ? g.time : (g.original_time || ""),
+      visitor: g.away,
+      home: g.home,
+      status,
+      final,
+      score: hasScore ? [away, home] : null,
+      playoff: !!g.is_playoff
+    };
+  }
+
+  // Rounds half up and ignores floating-point noise (so 0.8525 becomes 0.853)
+  const round = (x, d) => {
+    const f = 10 ** d;
+    return Math.sign(x) * Math.floor(Math.abs(x) * f + 0.5 + 1e-9) / f;
+  };
+  const avg = list => (list.length ? list.reduce((sum, v) => sum + v, 0) / list.length : null);
+
+  // Works out every team's ratings from the finished games:
+  //   Wtd Win %     weighted wins / weighted games (rounded to 2 places)
+  //   Opp Win%      average win % of the opponents, not counting games against this team (2 places)
+  //   Opp-Opp Win%  average of the opponents' Opp Win% (4 places)
+  //   RPI           25% Wtd Win % + 50% Opp Win% + 25% Opp-Opp Win% (3 places)
+  //   Wtd RPI       70% RPI + 30% a 0-to-1 score from the average point difference (3 places)
+  function computeRatings(played) {
+    const log = new Map(TEAMS.map(t => [t, []]));
+    played.forEach(g => {
+      const v = canonName(g.visitor), h = canonName(g.home);
+      const [vs, hs] = g.score;
+      if (log.has(v)) log.get(v).push({ opp: h, away: true, pf: vs, pa: hs });
+      if (log.has(h)) log.get(h).push({ opp: v, away: false, pf: hs, pa: vs });
+    });
+
+    // Win % of team o, leaving out its games against `excl`
+    const winPct = (o, excl) => {
+      let w = 0, l = 0;
+      (log.get(o) || []).forEach(x => {
+        if (x.opp === excl) return;
+        if (x.pf > x.pa) w++; else if (x.pf < x.pa) l++;
+      });
+      return w + l ? w / (w + l) : null;
+    };
+
+    const stats = new Map();
+    TEAMS.forEach(t => {
+      const games = log.get(t);
+      if (!games.length) return;
+      let wins = 0, losses = 0, ww = 0, wl = 0, pd = 0;
+      games.forEach(x => {
+        pd += x.pf - x.pa;
+        if (x.pf > x.pa) { wins++; ww += x.away ? WEIGHT.awayWin : WEIGHT.homeWin; }
+        else if (x.pf < x.pa) { losses++; wl += x.away ? WEIGHT.awayLoss : WEIGHT.homeLoss; }
+      });
+      const owp = avg(games.filter(x => log.has(x.opp)).map(x => winPct(x.opp, t)).filter(v => v !== null));
+      stats.set(t, {
+        wins, losses, games,
+        wwp: ww + wl ? round(ww / (ww + wl), 2) : null,
+        owp: owp === null ? null : round(owp, 2),
+        pd: pd / games.length
+      });
+    });
+
+    stats.forEach(s => {
+      const oowp = avg(s.games.map(x => (stats.get(x.opp) || {}).owp).filter(v => v !== null && v !== undefined));
+      s.oowp = oowp === null ? null : round(oowp, 4);
+      if (s.wwp === null || s.owp === null || s.oowp === null) { s.rpi = s.wrpi = null; return; }
+      s.rpi = round(0.25 * s.wwp + 0.5 * s.owp + 0.25 * s.oowp, 3);
+      s.wrpi = round(0.7 * s.rpi + 0.3 / (1 + Math.exp(-s.pd / 12.5)), 3);
+    });
+    return stats;
+  }
+
+  // Lays the ratings out like a table: a header row, then one row per team
+  function ratingsToRows(stats) {
+    const fmt = (v, d) => (v === null || v === undefined ? "" : String(Number(v.toFixed(d))));
+    const header = ["Name", "Win", "Loss", "Wtd Win %", "Opp Win%", "Opp-Opp Win%", "RPI", "Point Diff Avg", "Wtd RPI"];
+    const body = TEAMS.slice().sort((a, b) => a.localeCompare(b)).map(t => {
+      const s = stats.get(t);
+      return s
+        ? [t, String(s.wins), String(s.losses), fmt(s.wwp, 2), fmt(s.owp, 2), fmt(s.oowp, 4), fmt(s.rpi, 3), fmt(s.pd, 1), fmt(s.wrpi, 3)]
+        : [t, "0", "0", "", "", "", "", "", ""];
+    });
+    return [header, ...body];
+  }
+
+  async function loadGames() {
+    statusEl.className = "";
+    statusEl.textContent = "Loading…";
+    try {
+      const res = await fetch(GAMES_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data || !Array.isArray(data.games)) throw new Error("Unexpected response from the games API");
+      games = data.games
+        .filter(g => g.date && g.home && g.away)
+        .filter(g => !g.sport || String(g.sport).toLowerCase() === "basketball")
+        .filter(g => !g.gender || String(g.gender).toLowerCase() === "boys")
+        .map(normalizeGame);
+      rows = ratingsToRows(computeRatings(games.filter(g => g.final && g.score)));
+      render();
+      buildPredictions();
+    } catch (err) {
+      gamesError = true;
+      statusEl.className = "error";
+      statusEl.textContent = "Couldn't load the games from the Ball603 API.";
+      console.error(err);
+      [teamA, teamB].forEach(sel => { sel.innerHTML = ""; sel.add(new Option("Unavailable", "")); });
+    }
+    renderGames();
+  }
+
+  // Lists the next few days of games, each team with its chance of winning
   function renderGames() {
+    if (games === null && !gamesError) return;
     gamesEl.innerHTML = "";
+    gamesEl.appendChild(el("h2", "", "Games this week"));
+    if (gamesError) {
+      gamesEl.appendChild(el("p", "empty", "Couldn't load the games right now."));
+      return;
+    }
+
     const rating = new Map(teams.map(t => [t.name.toLowerCase(), t.rpi]));
+    const nameOf = canonName;
+    const unmatched = new Set();
+
     const pad = n => String(n).padStart(2, "0");
+    const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const now = new Date();
-    const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const todayStr = ymd(now);
+    const endStr = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD - 1));
 
     const byDay = new Map();
-    GAMES.forEach(g => {
+    games.filter(g => g.date >= todayStr && g.date <= endStr).forEach(g => {
       if (!byDay.has(g.date)) byDay.set(g.date, []);
       byDay.get(g.date).push(g);
     });
     const days = [...byDay.keys()].sort();
-    const upcoming = days.filter(d => d >= todayStr);
-
-    function addGroup(title, list, emptyText) {
-      gamesEl.appendChild(el("h2", "", title));
-      if (!list.length) { gamesEl.appendChild(el("p", "empty", emptyText)); return; }
-      list.forEach(d => {
-        gamesEl.appendChild(el("div", "day",
-          new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })));
-        byDay.get(d).slice().sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).forEach(g => {
-          const card = el("div", "game");
-          card.appendChild(el("div", "game-meta", g.time + (g.scrimmage ? " (scrimmage)" : "")));
-
-          const rv = rating.get(g.visitor.toLowerCase()), rh = rating.get(g.home.toLowerCase());
-          const pv = rv !== undefined && rh !== undefined ? winChance(rv, rh) : null;
-          const ph = pv === null ? null : 1 - pv;
-          const fav = pv === null ? -1 : (pv >= 0.5 ? 1 : 0);
-          const sc = g.score || [null, null];
-
-          // Home team on top; the @ marks where the game is played
-          [
-            { name: g.home, at: "@", p: ph, pts: sc[1], opp: sc[0] },
-            { name: g.visitor, at: "", p: pv, pts: sc[0], opp: sc[1] }
-          ].forEach((side, i) => {
-            const row = el("div", "side");
-            row.appendChild(el("span", "at", side.at));
-            row.appendChild(el("span", "tname", side.name));
-            row.appendChild(el("span", "score" + (side.pts !== null && side.pts > side.opp ? " win" : ""),
-              side.pts === null ? "" : String(side.pts)));
-            row.appendChild(el("span", "prob" + (i === fav ? " fav" : ""),
-              side.p === null ? "n/a" : (side.p * 100).toFixed(1) + "%"));
-            card.appendChild(row);
-          });
-          gamesEl.appendChild(card);
-        });
-      });
+    if (!days.length) {
+      gamesEl.appendChild(el("p", "empty", `No games in the next ${DAYS_AHEAD} days.`));
+      return;
     }
 
-    addGroup("Upcoming games", upcoming, "No upcoming games yet.");
+    days.forEach(d => {
+      gamesEl.appendChild(el("div", "day",
+        new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })));
+
+      byDay.get(d).slice().sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).forEach(g => {
+        const card = el("div", "game");
+        const notes = [];
+        if (g.final) notes.push("final");
+        else if (g.status && g.status !== "scheduled") notes.push(g.status);
+        if (g.playoff) notes.push("playoff");
+        card.appendChild(el("div", "game-meta", (g.time || "Time TBD") + (notes.length ? " (" + notes.join(", ") + ")" : "")));
+
+        const vName = nameOf(g.visitor), hName = nameOf(g.home);
+        const rv = rating.get(vName.toLowerCase()), rh = rating.get(hName.toLowerCase());
+        if (rv === undefined) unmatched.add(g.visitor);
+        if (rh === undefined) unmatched.add(g.home);
+        const pv = rv !== undefined && rh !== undefined ? winChance(rv, rh) : null;
+        const ph = pv === null ? null : 1 - pv;
+        const fav = pv === null ? -1 : (pv >= 0.5 ? 1 : 0);
+        const sc = g.score || [null, null];
+
+        // Home team on top; the @ marks where the game is played
+        [
+          { name: hName, at: "@", p: ph, pts: sc[1], opp: sc[0] },
+          { name: vName, at: "", p: pv, pts: sc[0], opp: sc[1] }
+        ].forEach((side, i) => {
+          const row = el("div", "side");
+          row.appendChild(el("span", "at", side.at));
+          row.appendChild(el("span", "tname", side.name));
+          row.appendChild(el("span", "score" + (side.pts !== null && side.pts > side.opp ? " win" : ""),
+            side.pts === null ? "" : String(side.pts)));
+          row.appendChild(el("span", "prob" + (i === fav ? " fav" : ""),
+            side.p === null ? "n/a" : (side.p * 100).toFixed(1) + "%"));
+          card.appendChild(row);
+        });
+        gamesEl.appendChild(card);
+      });
+    });
+
+    if (unmatched.size) console.warn("Teams without a rating (shown as n/a):", [...unmatched]);
   }
 
   // Ra = team A's Wtd RPI, Rb = team B's Wtd RPI
@@ -400,32 +526,6 @@
     }
   }
 
-  async function load() {
-    statusEl.className = "";
-    statusEl.textContent = "Loading…";
-    if (CSV_URL.startsWith("PASTE_")) {
-      statusEl.className = "error";
-      statusEl.textContent = "Add your published CSV link to CSV_URL in the page's script.";
-      return;
-    }
-    try {
-      const res = await fetch(CSV_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const all = parseCSV(await res.text());
-      rows = all
-        .slice(FIRST_ROW, LAST_ROW + 1)
-        .map(r => r.slice(FIRST_COL, LAST_COL + 1))
-        .filter(r => r.some(cell => cell.trim() !== ""));
-      if (!rows.length) { statusEl.textContent = "The sheet is empty."; tableEl.innerHTML = ""; return; }
-      render();
-      buildPredictions();
-    } catch (err) {
-      statusEl.className = "error";
-      statusEl.textContent = "Couldn't load the sheet. Check that it's published to the web as CSV and the link is correct.";
-      console.error(err);
-    }
-  }
-
   filterEl.addEventListener("input", render);
   teamA.addEventListener("change", updatePrediction);
   teamB.addEventListener("change", updatePrediction);
@@ -433,7 +533,7 @@
   document.getElementById("tab-predictions").addEventListener("click", () => showTab("predictions", true));
   showTab(location.hash === "#predictions" ? "predictions" : "teams", false);
   document.getElementById("home").addEventListener("click", () => location.reload());
-  load();
+  loadGames();
 </script>
 </body>
 </html>
