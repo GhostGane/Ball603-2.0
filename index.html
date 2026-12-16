@@ -32,7 +32,7 @@
   }
   main { max-width: 80rem; margin: 0 auto; }
   h1 { margin: 0 0 1rem; text-align: center; }
-  #home {
+  #title {
     padding: .25rem .5rem;
     border: 0;
     background: none;
@@ -60,7 +60,7 @@
     -webkit-appearance: none;
     appearance: none;
   }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   [hidden] { display: none !important; }
   #status:empty { display: none; }
 
@@ -81,40 +81,22 @@
   }
   .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 
-  .result {
-    margin-bottom: 1.25rem;
-    padding: 1.25rem 1rem;
-    text-align: center;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-  }
-  .result .big { font-size: clamp(2.5rem, 12vw, 4rem); font-weight: 700; line-height: 1.1; color: #ff7a1a; }
-  .result .text { margin-top: .25rem; font-size: 1.1rem; overflow-wrap: anywhere; }
-  .result .detail { margin-top: .25rem; color: var(--muted); font-size: .9rem; }
-  .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .picker label { display: block; margin-bottom: .35rem; color: var(--muted); font-size: .9rem; }
-  select {
-    width: 100%;
-    min-height: 44px;
-    padding: .55rem 2.25rem .55rem .75rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239aa8c4' stroke-width='2'/></svg>") no-repeat right .75rem center / 12px 8px;
-    color: var(--text);
-    font: inherit;
-    font-size: 16px;
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  @media (max-width: 700px) { .picker { grid-template-columns: 1fr; } }
+  .hint { align-self: center; color: var(--muted); font-size: .85rem; }
+  .sort { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .sort:hover { text-decoration: underline; }
+  th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--accent); }
 
-  #panel-predictions { max-width: 44rem; margin: 0 auto; }
-  .games h2 { margin: 2rem 0 .25rem; font-size: 1.2rem; }
-  .games .day { margin: 1.1rem 0 .4rem; color: var(--muted); font-size: .95rem; font-weight: 600; }
-  .games .empty { color: var(--muted); }
+  #panel-home { max-width: 44rem; margin: 0 auto; }
+  .games .day { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; margin: 1.6rem 0 .5rem; }
+  .day-name { font-size: 1.3rem; font-weight: 700; }
+  .day-date { color: var(--muted); font-size: .95rem; font-weight: 400; }
+  .games .empty { margin: 0 0 .5rem; color: var(--muted); }
   .game { margin-bottom: .6rem; padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .game-meta { margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
+  .game-meta { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
+  .record { margin: .25rem 0 0; padding: .9rem 1rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .record-label { color: var(--muted); font-size: .85rem; }
+  .record-score { margin-top: .1rem; font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .record-pct { color: var(--muted); font-size: .9rem; }
   .side { display: grid; grid-template-columns: .9rem 1fr auto 4.5rem; gap: .5rem; align-items: baseline; padding: .15rem 0; }
   .side .at { color: var(--muted); }
   .side .tname { overflow-wrap: anywhere; }
@@ -138,41 +120,26 @@
 </head>
 <body>
 <main>
-  <h1><button id="home" type="button" aria-label="Ball603 2.0: refresh the page">Ball603 2.0</button></h1>
+  <h1><button id="title" type="button" aria-label="Ball603 2.0: refresh the page">Ball603 2.0</button></h1>
   <p id="status" role="status">Loading…</p>
 
   <div class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab" id="tab-teams" type="button" role="tab" aria-selected="true" aria-controls="panel-teams">Teams</button>
-    <button class="tab" id="tab-predictions" type="button" role="tab" aria-selected="false" aria-controls="panel-predictions">Predictions</button>
+    <button class="tab" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="panel-home">Home</button>
+    <button class="tab" id="tab-standings" type="button" role="tab" aria-selected="false" aria-controls="panel-standings">Standings</button>
   </div>
 
-  <section id="panel-teams" role="tabpanel" aria-labelledby="tab-teams">
+  <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+    <div class="games" id="games"><p class="empty">Loading games…</p></div>
+  </section>
+
+  <section id="panel-standings" role="tabpanel" aria-labelledby="tab-standings" hidden>
     <div class="toolbar">
       <input type="search" id="filter" placeholder="Search team" aria-label="Search team">
+      <span class="hint">Tap a column heading to sort</span>
     </div>
     <div class="table-wrap">
       <table id="table"></table>
     </div>
-  </section>
-
-  <section id="panel-predictions" role="tabpanel" aria-labelledby="tab-predictions" hidden>
-    <div class="result" aria-live="polite">
-      <div class="big" id="result-big">&ndash;</div>
-      <div class="text" id="result-text">Pick two teams to see the matchup.</div>
-      <div class="detail" id="result-detail"></div>
-    </div>
-    <div class="picker">
-      <div>
-        <label for="team-a">Team A</label>
-        <select id="team-a" disabled><option>Loading…</option></select>
-      </div>
-      <div>
-        <label for="team-b">Team B</label>
-        <select id="team-b" disabled><option>Loading…</option></select>
-      </div>
-    </div>
-
-    <div class="games" id="games"><p class="empty">Loading games…</p></div>
   </section>
 </main>
 
@@ -180,7 +147,6 @@
   // Games come from the Ball603 API (D-IV boys basketball, current season).
   const GAMES_URL = "https://ball603.com/.netlify/functions/get-games?" +
     new URLSearchParams({ division: "D-IV", gender: "Boys", season: "2026-27", sport: "basketball" });
-  const DAYS_AHEAD = 7;   // how many days to list, starting today
 
   // The D-IV boys basketball teams (add a line here if a team is missing from the table)
   const TEAMS = [
@@ -204,28 +170,32 @@
   };
 
   // Weighted win %: a road win counts more than a home win, and a home loss hurts more than a road loss
+  // The prediction record counts games from this day on
+  const RECORD_START = "2026-12-14";
+
   const WEIGHT = { homeWin: 0.6, awayWin: 1.4, homeLoss: 1.4, awayLoss: 0.6 };
 
   const statusEl = document.getElementById("status");
   const tableEl = document.getElementById("table");
   const filterEl = document.getElementById("filter");
-  const teamA = document.getElementById("team-a");
-  const teamB = document.getElementById("team-b");
-  const resultBig = document.getElementById("result-big");
-  const resultText = document.getElementById("result-text");
-  const resultDetail = document.getElementById("result-detail");
   const gamesEl = document.getElementById("games");
   let rows = [];
-  let teams = [];
+  let finishedGames = [];   // every finished game with a score
+  const ratingCache = new Map();
   let games = null;        // null until the API answers
   let gamesError = false;
+  let record = { correct: 0, wrong: 0 };   // how often the favorite won
+
+  // Standings table. Click a column heading to sort by it; click it again to flip the order.
+  let sortKey = "Wtd RPI", sortDir = -1;   // -1 = high to low, 1 = low to high
+  let refocus = null;
 
   function render() {
     tableEl.innerHTML = "";
     if (!rows.length) return;
     const [header, ...body] = rows;
     const q = filterEl.value.trim().toLowerCase();
-    const shown = q ? body.filter(r => r.join(" ").toLowerCase().includes(q)) : body;
+    let shown = q ? body.filter(r => r.join(" ").toLowerCase().includes(q)) : body;
 
     // Show Win and Loss as one "Record" column (for example 2-1)
     const names = header.map(h => h.trim());
@@ -235,10 +205,42 @@
     const labelOf = i => (merge && i === w ? "Record" : header[i]);
     const cellOf = (r, i) => (merge && i === w ? `${r[w] ?? ""}-${r[l] ?? ""}` : (r[i] ?? ""));
 
+    // What each row is sorted on (null = no value, which always goes last)
+    const keyOf = (r, label) => {
+      if (label === "Name") return [String(r[names.indexOf("Name")] || "").toLowerCase()];
+      if (label === "Record") {
+        const wins = Number(r[w]), losses = Number(r[l]);
+        return wins + losses ? [wins / (wins + losses), wins] : null;
+      }
+      const v = parseFloat(r[names.indexOf(label)]);
+      return Number.isFinite(v) ? [v] : null;
+    };
+    shown = shown.slice().sort((x, y) => {
+      const kx = keyOf(x, sortKey), ky = keyOf(y, sortKey);
+      if (!kx || !ky) return (kx ? -1 : 0) + (ky ? 1 : 0);
+      for (let i = 0; i < kx.length; i++) {
+        if (kx[i] !== ky[i]) return (kx[i] < ky[i] ? -1 : 1) * sortDir;
+      }
+      return String(x[0]).localeCompare(String(y[0]));
+    });
+
     const thead = tableEl.createTHead().insertRow();
     cols.forEach(i => {
+      const label = labelOf(i);
       const th = document.createElement("th");
-      th.textContent = labelOf(i);  // textContent avoids injecting HTML from the data
+      th.setAttribute("aria-sort", label === sortKey ? (sortDir === 1 ? "ascending" : "descending") : "none");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sort";
+      btn.dataset.label = label;
+      btn.textContent = label + (label === sortKey ? (sortDir === 1 ? " ▲" : " ▼") : "");  // textContent avoids injecting HTML from the data
+      btn.addEventListener("click", () => {
+        if (sortKey === label) sortDir = -sortDir;
+        else { sortKey = label; sortDir = label === "Name" ? 1 : -1; }
+        refocus = label;
+        render();
+      });
+      th.appendChild(btn);
       thead.appendChild(th);
     });
 
@@ -249,31 +251,11 @@
     });
 
     statusEl.textContent = "";
-  }
-
-  // Fill both dropdowns from the "Name" and "Wtd RPI" columns of the table.
-  function buildPredictions() {
-    const [header, ...body] = rows;
-    const names = header.map(h => h.trim());
-    const nameIdx = names.indexOf("Name");
-    const rpiIdx = names.indexOf("Wtd RPI");
-    if (nameIdx < 0 || rpiIdx < 0) {
-      statusEl.className = "error";
-      statusEl.textContent = "Couldn't find the Name and Wtd RPI columns.";
-      return;
+    if (refocus) {
+      const btn = [...tableEl.querySelectorAll("button.sort")].find(b => b.dataset.label === refocus);
+      if (btn) btn.focus();
+      refocus = null;
     }
-    teams = body
-      .map(r => ({ name: (r[nameIdx] || "").trim(), rpi: parseFloat(r[rpiIdx]) }))
-      .filter(t => t.name && Number.isFinite(t.rpi))
-      .sort((a, b) => a.name.localeCompare(b.name));
-
-    [teamA, teamB].forEach(sel => {
-      sel.innerHTML = "";
-      sel.add(new Option("Choose a team", ""));
-      teams.forEach((t, i) => sel.add(new Option(t.name, String(i))));
-      sel.disabled = false;
-    });
-    updatePrediction();
   }
 
   // Chance that the team rated ra beats the team rated rb:
@@ -305,13 +287,14 @@
     const hasScore = Number.isFinite(away) && Number.isFinite(home) && (final || away + home > 0);
     return {
       date: g.date,
-      time: /\d/.test(g.time || "") ? g.time : (g.original_time || ""),
+      time: String(/\d/.test(g.time || "") ? g.time : (g.original_time || "")).replace(/^0(\d:)/, "$1"),   // 06:30 PM becomes 6:30 PM
       visitor: g.away,
       home: g.home,
       status,
       final,
       score: hasScore ? [away, home] : null,
-      playoff: !!g.is_playoff
+      playoff: !!g.is_playoff,
+      gender: String(g.gender || "")
     };
   }
 
@@ -379,14 +362,45 @@
   // Lays the ratings out like a table: a header row, then one row per team
   function ratingsToRows(stats) {
     const fmt = (v, d) => (v === null || v === undefined ? "" : String(Number(v.toFixed(d))));
-    const header = ["Name", "Win", "Loss", "Wtd Win %", "Opp Win%", "Opp-Opp Win%", "RPI", "Point Diff Avg", "Wtd RPI"];
+    const header = ["Name", "Win", "Loss", "RPI", "Wtd Win %", "Opp Win%", "Opp-Opp Win%", "Point Diff Avg", "Wtd RPI"];
     const body = TEAMS.slice().sort((a, b) => a.localeCompare(b)).map(t => {
       const s = stats.get(t);
       return s
-        ? [t, String(s.wins), String(s.losses), fmt(s.wwp, 2), fmt(s.owp, 2), fmt(s.oowp, 4), fmt(s.rpi, 3), fmt(s.pd, 1), fmt(s.wrpi, 3)]
+        ? [t, String(s.wins), String(s.losses), fmt(s.rpi, 3), fmt(s.wwp, 2), fmt(s.owp, 2), fmt(s.oowp, 4), fmt(s.pd, 1), fmt(s.wrpi, 3)]
         : [t, "0", "0", "", "", "", "", "", ""];
     });
     return [header, ...body];
+  }
+
+  // Ratings as they stood at the start of a day, built only from games finished on earlier days.
+  // Every prediction uses these, so a game's chances never change once its day has started.
+  function ratingsBefore(date) {
+    if (!ratingCache.has(date)) {
+      const map = new Map();
+      computeRatings(finishedGames.filter(g => g.date < date)).forEach((s, name) => {
+        if (s.wrpi !== null) map.set(name, s.wrpi);
+      });
+      ratingCache.set(date, map);
+    }
+    return ratingCache.get(date);
+  }
+
+  // Chance that the visitor wins, or null if either team has no rating yet
+  function visitorChance(g) {
+    const r = ratingsBefore(g.date);
+    const rv = r.get(canonName(g.visitor)), rh = r.get(canonName(g.home));
+    return rv === undefined || rh === undefined ? null : winChance(rv, rh);
+  }
+
+  // Prediction record: from RECORD_START on, was the team with the higher chance the winner?
+  function predictionRecord() {
+    let correct = 0, wrong = 0;
+    finishedGames.filter(g => g.date >= RECORD_START).forEach(g => {
+      const pv = visitorChance(g);
+      if (pv === null || pv === 0.5) return;
+      if ((pv > 0.5) === (g.score[0] > g.score[1])) correct++; else wrong++;
+    });
+    return { correct, wrong };
   }
 
   async function loadGames() {
@@ -402,67 +416,77 @@
         .filter(g => !g.sport || String(g.sport).toLowerCase() === "basketball")
         .filter(g => !g.gender || String(g.gender).toLowerCase() === "boys")
         .map(normalizeGame);
-      rows = ratingsToRows(computeRatings(games.filter(g => g.final && g.score)));
+      finishedGames = games.filter(g => g.final && g.score);
+      ratingCache.clear();
+      rows = ratingsToRows(computeRatings(finishedGames));
+      record = predictionRecord();
       render();
-      buildPredictions();
     } catch (err) {
       gamesError = true;
       statusEl.className = "error";
       statusEl.textContent = "Couldn't load the games from the Ball603 API.";
       console.error(err);
-      [teamA, teamB].forEach(sel => { sel.innerHTML = ""; sel.add(new Option("Unavailable", "")); });
     }
     renderGames();
   }
 
-  // Lists the next few days of games, each team with its chance of winning
+  // Home screen: games for today, tomorrow and yesterday, each team with its chance of winning
   function renderGames() {
     if (games === null && !gamesError) return;
     gamesEl.innerHTML = "";
-    gamesEl.appendChild(el("h2", "", "Games this week"));
     if (gamesError) {
       gamesEl.appendChild(el("p", "empty", "Couldn't load the games right now."));
       return;
     }
 
-    const rating = new Map(teams.map(t => [t.name.toLowerCase(), t.rpi]));
-    const nameOf = canonName;
     const unmatched = new Set();
-
     const pad = n => String(n).padStart(2, "0");
     const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const now = new Date();
-    const todayStr = ymd(now);
-    const endStr = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_AHEAD - 1));
 
-    const byDay = new Map();
-    games.filter(g => g.date >= todayStr && g.date <= endStr).forEach(g => {
-      if (!byDay.has(g.date)) byDay.set(g.date, []);
-      byDay.get(g.date).push(g);
-    });
-    const days = [...byDay.keys()].sort();
-    if (!days.length) {
-      gamesEl.appendChild(el("p", "empty", `No games in the next ${DAYS_AHEAD} days.`));
-      return;
-    }
+    const total = record.correct + record.wrong;
+    const recordCard = el("div", "record");
+    recordCard.appendChild(el("div", "record-label", "Prediction record since " +
+      new Date(RECORD_START + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })));
+    recordCard.appendChild(el("div", "record-score", `${record.correct}-${record.wrong}`));
+    recordCard.appendChild(el("div", "record-pct", total ? (record.correct / total * 100).toFixed(1) + "%" : "–"));
+    gamesEl.appendChild(recordCard);
 
-    days.forEach(d => {
-      gamesEl.appendChild(el("div", "day",
-        new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })));
+    // Today first, then tomorrow, then yesterday's results
+    [["Today", 0], ["Tomorrow", 1], ["Yesterday", -1]].forEach(([label, offset]) => {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const dayStr = ymd(day);
 
-      byDay.get(d).slice().sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).forEach(g => {
+      const head = el("h2", "day");
+      head.appendChild(el("span", "day-name", label));
+      head.appendChild(el("span", "day-date",
+        day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })));
+      gamesEl.appendChild(head);
+
+      const list = games.filter(g => g.date === dayStr).sort((a, b) => minutesOf(a.time) - minutesOf(b.time));
+      if (!list.length) {
+        gamesEl.appendChild(el("p", "empty", "No games."));
+        return;
+      }
+
+      list.forEach(g => {
         const card = el("div", "game");
         const notes = [];
         if (g.final) notes.push("final");
         else if (g.status && g.status !== "scheduled") notes.push(g.status);
         if (g.playoff) notes.push("playoff");
-        card.appendChild(el("div", "game-meta", (g.time || "Time TBD") + (notes.length ? " (" + notes.join(", ") + ")" : "")));
+        // Finished games often have no clock time, so they just say "Final"
+        let meta = g.time || (g.final ? "Final" : "Time TBD");
+        const extra = g.time ? notes : notes.filter(n => n !== "final");
+        if (extra.length) meta += " (" + extra.join(", ") + ")";
+        const metaRow = el("div", "game-meta");
+        metaRow.appendChild(el("span", "", meta));
+        if (g.gender) metaRow.appendChild(el("span", "gender", g.gender));   // sits right above the percentages
+        card.appendChild(metaRow);
 
-        const vName = nameOf(g.visitor), hName = nameOf(g.home);
-        const rv = rating.get(vName.toLowerCase()), rh = rating.get(hName.toLowerCase());
-        if (rv === undefined) unmatched.add(g.visitor);
-        if (rh === undefined) unmatched.add(g.home);
-        const pv = rv !== undefined && rh !== undefined ? winChance(rv, rh) : null;
+        const vName = canonName(g.visitor), hName = canonName(g.home);
+        const pv = visitorChance(g);   // frozen: uses only games from before this game's day
+        if (pv === null) unmatched.add(g.visitor + " vs " + g.home);
         const ph = pv === null ? null : 1 - pv;
         const fav = pv === null ? -1 : (pv >= 0.5 ? 1 : 0);
         const sc = g.score || [null, null];
@@ -485,54 +509,25 @@
       });
     });
 
-    if (unmatched.size) console.warn("Teams without a rating (shown as n/a):", [...unmatched]);
-  }
-
-  // Ra = team A's Wtd RPI, Rb = team B's Wtd RPI
-  // result = (Ra - Ra*Rb) / (Ra + Rb - 2*Ra*Rb)
-  function updatePrediction() {
-    const a = teams[teamA.value], b = teams[teamB.value];
-    resultDetail.textContent = "";
-    if (!a || !b) {
-      resultBig.textContent = "–";
-      resultText.textContent = "Pick two teams to see the matchup.";
-      return;
-    }
-    if (a === b) {
-      resultBig.textContent = "–";
-      resultText.textContent = "Pick two different teams.";
-      return;
-    }
-    const ra = a.rpi, rb = b.rpi;
-    const result = winChance(ra, rb);
-    if (result === null) {
-      resultBig.textContent = "–";
-      resultText.textContent = "This matchup can't be calculated.";
-      return;
-    }
-    resultBig.textContent = (result * 100).toFixed(1) + "%";
-    resultText.textContent = `Chance ${a.name} beats ${b.name}`;
-    resultDetail.textContent = `Ra = ${ra}, Rb = ${rb}. Result: ${result.toFixed(4)}`;
+    if (unmatched.size) console.warn("Games without a prediction (a team has no rating yet):", [...unmatched]);
   }
 
   function showTab(name, updateHash) {
-    ["teams", "predictions"].forEach(n => {
+    ["home", "standings"].forEach(n => {
       const on = n === name;
       document.getElementById("tab-" + n).setAttribute("aria-selected", String(on));
       document.getElementById("panel-" + n).hidden = !on;
     });
     if (updateHash) {
-      history.replaceState(null, "", name === "predictions" ? "#predictions" : location.pathname + location.search);
+      history.replaceState(null, "", name === "standings" ? "#standings" : location.pathname + location.search);
     }
   }
 
   filterEl.addEventListener("input", render);
-  teamA.addEventListener("change", updatePrediction);
-  teamB.addEventListener("change", updatePrediction);
-  document.getElementById("tab-teams").addEventListener("click", () => showTab("teams", true));
-  document.getElementById("tab-predictions").addEventListener("click", () => showTab("predictions", true));
-  showTab(location.hash === "#predictions" ? "predictions" : "teams", false);
-  document.getElementById("home").addEventListener("click", () => location.reload());
+  document.getElementById("tab-home").addEventListener("click", () => showTab("home", true));
+  document.getElementById("tab-standings").addEventListener("click", () => showTab("standings", true));
+  showTab(location.hash === "#standings" ? "standings" : "home", false);
+  document.getElementById("title").addEventListener("click", () => location.reload());
   loadGames();
 </script>
 </body>
