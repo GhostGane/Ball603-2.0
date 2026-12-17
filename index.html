@@ -17,6 +17,8 @@
     --muted: #9aa8c4;
     --line: #26324f;
     --accent: #1cc1eb;
+    --good: #34c77b;
+    --bad: #ff5c5c;
     --error: #ff8a80;
   }
   * { box-sizing: border-box; }
@@ -92,6 +94,35 @@
   .day-date { color: var(--muted); font-size: .95rem; font-weight: 400; }
   .games .empty { margin: 0 0 .5rem; color: var(--muted); }
   .game { margin-bottom: .6rem; padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .game.clickable { cursor: pointer; transition: border-color .15s; }
+  .game.clickable:hover { border-color: var(--accent); }
+  .game.clickable:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  #panel-game { max-width: 44rem; margin: 0 auto; }
+  .back { min-height: 44px; margin: .25rem 0 .75rem; padding: .5rem .25rem; border: 0; background: none; color: var(--accent); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .gd-status { font-size: 1.15rem; font-weight: 700; }
+  .gd-sub { margin-top: .1rem; color: var(--muted); font-size: .95rem; }
+  .gd-teams { margin: 1rem 0 .5rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .gd-side { display: grid; grid-template-columns: .9rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem 0; }
+  .gd-side .at { color: var(--muted); }
+  .gd-name { display: flex; align-items: center; gap: .6rem; min-width: 0; font-size: 1.1rem; }
+  .gd-name span { overflow-wrap: anywhere; }
+  .gd-name .logo { width: 36px; height: 36px; }
+  .gd-score { color: var(--muted); font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gd-score.win { color: var(--text); }
+  .gd-h { margin: 1.6rem 0 .5rem; font-size: 1.15rem; }
+  .gd-team-h { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 600; }
+  .gd-team-h .logo { width: 24px; height: 24px; }
+  .gd-note, #game-detail .empty { color: var(--muted); }
+  .gtable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .gtable { width: 100%; border-collapse: collapse; }
+  .gtable th, .gtable td { padding: .55rem .6rem; border-bottom: 1px solid var(--line); text-align: left; font-size: .95rem; font-weight: 400; }
+  .gtable thead th { background: #16264a; color: var(--muted); font-weight: 600; }
+  .gtable tbody th { font-weight: 600; }
+  .gtable .num { text-align: center; font-variant-numeric: tabular-nums; }
+  .gtable .total { font-weight: 700; }
+  .gtable tr:last-child th, .gtable tr:last-child td { border-bottom: 0; }
+
   .game-meta { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
   .record { margin: .25rem 0 0; padding: .9rem 1rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .record-label { color: var(--muted); font-size: .85rem; }
@@ -107,17 +138,29 @@
   .side .score.win { color: var(--text); font-weight: 700; }
   .side .prob { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
   .side .prob.fav { color: #ff7a1a; font-weight: 700; }
+  .side .prob.right { color: var(--good); }
+  .side .prob.wrong { color: var(--bad); }
+  .side.me .tname { font-weight: 700; }
+  .teamlink { color: inherit; text-decoration: none; }
+  .teamlink:hover span:last-child { text-decoration: underline; }
+  .teamlink:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .tp-head { display: flex; align-items: center; gap: .9rem; margin: .25rem 0 .5rem; }
+  .tp-head .logo { width: 56px; height: 56px; }
+  .tp-name { margin: 0; font-size: 1.5rem; }
+  .tp-stats { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin-top: .15rem; color: var(--muted); font-size: .95rem; }
+  .tp-stats b { color: var(--text); }
   .table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  th, td { padding: .5rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: clamp(.7rem, 1.6vw, 1rem); }
-  th { font-weight: 600; background: #16264a; position: sticky; top: 0; }
-  tr:last-child td { border-bottom: none; }
+  #table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  #table th, #table td { padding: .5rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: clamp(.7rem, 1.6vw, 1rem); }
+  #table th { font-weight: 600; background: #16264a; position: sticky; top: 0; }
+  #table tr:last-child td { border-bottom: none; }
 
   /* Phones: same table as desktop, scrolls sideways */
   @media (max-width: 700px) {
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { table-layout: auto; min-width: 40rem; }
-    th, td { padding: .6rem .75rem; font-size: .9rem; white-space: nowrap; }
+    #table { table-layout: auto; min-width: 40rem; }
+    #table th, #table td { padding: .6rem .75rem; font-size: .9rem; white-space: nowrap; }
   }
 </style>
 </head>
@@ -126,7 +169,7 @@
   <h1><button id="title" type="button" aria-label="Ball603 2.0: refresh the page">Ball603 2.0</button></h1>
   <p id="status" role="status">Loading…</p>
 
-  <div class="tabs" role="tablist" aria-label="Sections">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Sections">
     <button class="tab" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="panel-home">Home</button>
     <button class="tab" id="tab-standings" type="button" role="tab" aria-selected="false" aria-controls="panel-standings">Standings</button>
   </div>
@@ -143,6 +186,11 @@
     <div class="table-wrap">
       <table id="table"></table>
     </div>
+  </section>
+
+  <section id="panel-game" aria-label="Details" hidden>
+    <button type="button" class="back" id="back">&larr; Back</button>
+    <div id="game-detail"></div>
   </section>
 </main>
 
@@ -207,6 +255,9 @@
   // The prediction record counts games from this day on
   const RECORD_START = "2026-12-14";
 
+  // Quarter scores and scorers come from this API; ask it for one day with ?date=YYYY-MM-DD
+  const ROUNDUP_URL = "https://ball603.com/.netlify/functions/roundup";
+
   const WEIGHT = { homeWin: 0.6, awayWin: 1.4, homeLoss: 1.4, awayLoss: 0.6 };
 
   const statusEl = document.getElementById("status");
@@ -216,6 +267,9 @@
   let rows = [];
   let finishedGames = [];   // every finished game with a score
   const ratingCache = new Map();
+  const PICKS_KEY = "ball603-picks-v1";
+  let picks = {};            // game id -> the visitor's chance, saved once the game is scored
+  let picksDirty = false;
   const displayNames = new Map();   // team (as listed in TEAMS) -> the name the API uses
   let games = null;        // null until the API answers
   let gamesError = false;
@@ -285,10 +339,7 @@
       cols.forEach(i => {
         const td = tr.insertCell();
         if (labelOf(i) === "Name") {
-          const wrap = el("span", "teamname");
-          wrap.appendChild(logoEl(r[i]));
-          wrap.appendChild(el("span", "", cellOf(r, i)));
-          td.appendChild(wrap);
+          td.appendChild(teamBadge(cellOf(r, i), null, "teamname", logoEl(r[i])));
         } else {
           td.textContent = cellOf(r, i);
         }
@@ -338,6 +389,7 @@
       status,
       final,
       score: hasScore ? [away, home] : null,
+      id: String(g.game_id || ""),
       playoff: !!g.is_playoff,
       gender: String(g.gender || "")
     };
@@ -440,11 +492,27 @@
     return ratingCache.get(date);
   }
 
-  // Chance that the visitor wins, or null if either team has no rating yet
+  // Saved predictions live in this browser's storage. Every use is wrapped so the page still works if storage is blocked.
+  function loadPicks() {
+    try { picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {}; } catch (e) { picks = {}; }
+    picksDirty = false;
+  }
+  function savePicks() {
+    if (!picksDirty) return;
+    try { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); picksDirty = false; } catch (e) { /* storage unavailable */ }
+  }
+
+  // Chance that the visitor wins, or null if either team has no rating yet.
+  // Until a game is scored the chance is worked out fresh; once it is scored, the chance is saved
+  // and that saved number is used from then on, so it can never change again.
   function visitorChance(g) {
+    const done = g.final && g.score && g.id;
+    if (done && Object.prototype.hasOwnProperty.call(picks, g.id)) return picks[g.id];
     const r = ratingsBefore(g.date);
     const rv = r.get(canonName(g.visitor)), rh = r.get(canonName(g.home));
-    return rv === undefined || rh === undefined ? null : winChance(rv, rh);
+    const pv = rv === undefined || rh === undefined ? null : winChance(rv, rh);
+    if (done) { picks[g.id] = pv; picksDirty = true; }
+    return pv;
   }
 
   // Prediction record: from RECORD_START on, was the team with the higher chance the winner?
@@ -478,6 +546,7 @@
       }));
       finishedGames = games.filter(g => g.final && g.score);
       ratingCache.clear();
+      loadPicks();
       rows = ratingsToRows(computeRatings(finishedGames));
       record = predictionRecord();
       render();
@@ -488,6 +557,89 @@
       console.error(err);
     }
     renderGames();
+    savePicks();
+    if (/^#(game|team)\//.test(location.hash)) route();
+  }
+
+  // A team's name and logo. The 26 teams link to their own page (except the team whose page this is).
+  function teamBadge(name, self, cls, logoNode) {
+    const canon = canonName(name);
+    const linkable = TEAM_BY_LOWER.has(canon.toLowerCase()) && canon !== self;
+    const box = el(linkable ? "a" : "span", cls + (linkable ? " teamlink" : ""));
+    if (linkable) {
+      box.href = "#team/" + encodeURIComponent(name);
+      box.addEventListener("click", e => { e.stopPropagation(); rememberScroll(); cameFromApp = true; });
+    }
+    box.appendChild(logoNode);
+    box.appendChild(el("span", "", name));
+    return box;
+  }
+
+  // One game as a card: home team on top, a chance for each team. After the game, the favorite's
+  // chance turns green if the pick was right and red if it was wrong.
+  // opts.showDate adds the date (team pages); opts.self marks the team whose page it is.
+  function gameCard(g, opts = {}) {
+    const card = el("div", "game");
+    const notes = [];
+    if (g.final) notes.push("final");
+    else if (g.status && g.status !== "scheduled") notes.push(g.status);
+    if (g.playoff) notes.push("playoff");
+    // Finished games always say "Final"; other games show their start time
+    let meta = g.final ? "Final" : (g.time || "Time TBD");
+    const extra = notes.filter(n => n !== "final");
+    if (extra.length) meta += " (" + extra.join(", ") + ")";
+    if (opts.showDate) {
+      meta = new Date(g.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + ", " + meta;
+    }
+    const metaRow = el("div", "game-meta");
+    metaRow.appendChild(el("span", "", meta));
+    if (g.gender) metaRow.appendChild(el("span", "gender", g.gender));   // sits right above the percentages
+    card.appendChild(metaRow);
+
+    const vName = String(g.visitor).trim(), hName = String(g.home).trim();
+    const pv = visitorChance(g);   // frozen: uses only games from before this game's day
+    if (pv === null && opts.unmatched) opts.unmatched.add(g.visitor + " vs " + g.home);
+    const ph = pv === null ? null : 1 - pv;
+    const fav = pv === null || pv === 0.5 ? -1 : (pv > 0.5 ? 1 : 0);        // row of the favorite: 0 = home (top), 1 = visitor
+    const sc = g.score || [null, null];
+    const winner = g.final && g.score ? (g.score[1] > g.score[0] ? 0 : 1) : -1;
+
+    // Home team on top; the @ marks where the game is played
+    [
+      { name: hName, at: "@", p: ph, pts: sc[1], opp: sc[0] },
+      { name: vName, at: "", p: pv, pts: sc[0], opp: sc[1] }
+    ].forEach((side, i) => {
+      const row = el("div", "side" + (opts.self && canonName(side.name) === opts.self ? " me" : ""));
+      row.appendChild(el("span", "at", side.at));
+      row.appendChild(teamBadge(side.name, opts.self, "tname", logoEl(side.name)));
+      row.appendChild(el("span", "score" + (side.pts !== null && side.pts > side.opp ? " win" : ""),
+        side.pts === null ? "" : String(side.pts)));
+      let cls = "prob", note = "";
+      if (i === fav) {
+        cls += " fav";
+        if (winner >= 0) {
+          const right = i === winner;
+          cls += right ? " right" : " wrong";
+          note = right ? "prediction was correct" : "prediction was wrong";
+        }
+      }
+      const pct = el("span", cls, side.p === null ? "n/a" : (side.p * 100).toFixed(1) + "%");
+      if (note) { pct.title = note; pct.setAttribute("aria-label", pct.textContent + ", " + note); }
+      row.appendChild(pct);
+      card.appendChild(row);
+    });
+
+    if (g.id) {
+      card.classList.add("clickable");
+      card.tabIndex = 0;
+      card.setAttribute("role", "link");
+      card.setAttribute("aria-label", hName + " vs " + vName + ", game details");
+      card.addEventListener("click", () => openGame(g));
+      card.addEventListener("keydown", e => {
+        if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGame(g); }
+      });
+    }
+    return card;
   }
 
   // Home screen: games for today, tomorrow and yesterday, each team with its chance of winning
@@ -528,53 +680,256 @@
         gamesEl.appendChild(el("p", "empty", "No games."));
         return;
       }
-
-      list.forEach(g => {
-        const card = el("div", "game");
-        const notes = [];
-        if (g.final) notes.push("final");
-        else if (g.status && g.status !== "scheduled") notes.push(g.status);
-        if (g.playoff) notes.push("playoff");
-        // Finished games always say "Final"; other games show their start time
-        let meta = g.final ? "Final" : (g.time || "Time TBD");
-        const extra = notes.filter(n => n !== "final");
-        if (extra.length) meta += " (" + extra.join(", ") + ")";
-        const metaRow = el("div", "game-meta");
-        metaRow.appendChild(el("span", "", meta));
-        if (g.gender) metaRow.appendChild(el("span", "gender", g.gender));   // sits right above the percentages
-        card.appendChild(metaRow);
-
-        const vName = String(g.visitor).trim(), hName = String(g.home).trim();
-        const pv = visitorChance(g);   // frozen: uses only games from before this game's day
-        if (pv === null) unmatched.add(g.visitor + " vs " + g.home);
-        const ph = pv === null ? null : 1 - pv;
-        const fav = pv === null ? -1 : (pv >= 0.5 ? 1 : 0);
-        const sc = g.score || [null, null];
-
-        // Home team on top; the @ marks where the game is played
-        [
-          { name: hName, at: "@", p: ph, pts: sc[1], opp: sc[0] },
-          { name: vName, at: "", p: pv, pts: sc[0], opp: sc[1] }
-        ].forEach((side, i) => {
-          const row = el("div", "side");
-          row.appendChild(el("span", "at", side.at));
-          const nameCell = el("span", "tname");
-          nameCell.appendChild(logoEl(side.name));
-          nameCell.appendChild(el("span", "", side.name));
-          row.appendChild(nameCell);
-          row.appendChild(el("span", "score" + (side.pts !== null && side.pts > side.opp ? " win" : ""),
-            side.pts === null ? "" : String(side.pts)));
-          row.appendChild(el("span", "prob" + (i === fav ? " fav" : ""),
-            side.p === null ? "n/a" : (side.p * 100).toFixed(1) + "%"));
-          card.appendChild(row);
-        });
-        gamesEl.appendChild(card);
-      });
+      list.forEach(g => gamesEl.appendChild(gameCard(g, { unmatched })));
     });
 
     if (unmatched.size) console.warn("Games without a prediction (a team has no rating yet):", [...unmatched]);
   }
 
+  // ---------- Game page: quarter scores and scorers ----------
+  const roundups = new Map();   // date -> promise of that day's games (null if they couldn't be loaded)
+  const gamePanel = document.getElementById("panel-game");
+  const gameDetailEl = document.getElementById("game-detail");
+  const tabsEl = document.getElementById("tabs");
+  let cameFromApp = false;
+  const scrolls = new Map();   // page (its #hash) -> how far it was scrolled when the visitor left it
+  const hashKey = () => (location.hash === "#" ? "" : location.hash);
+  function rememberScroll() { scrolls.set(hashKey(), window.scrollY); }
+
+  function loadRoundup(date) {
+    if (!roundups.has(date)) {
+      roundups.set(date, fetch(ROUNDUP_URL + "?date=" + encodeURIComponent(date), { cache: "no-store" })
+        .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+        .then(data => {
+          if (!data || !Array.isArray(data.games)) throw new Error("Unexpected response from the roundup API");
+          if (data.date && data.date !== date) throw new Error("The roundup API answered with " + data.date + " instead of " + date);
+          return data.games;
+        })
+        .catch(err => { console.error(err); roundups.delete(date); return null; }));
+    }
+    return roundups.get(date);
+  }
+
+  const norm = n => String(n || "").trim().toLowerCase();
+  function findRoundupGame(list, id, base) {
+    return list.find(x => x.game_id === id) ||
+      (base ? list.find(x => norm(x.away_team) === norm(base.visitor) && norm(x.home_team) === norm(base.home)) : null) ||
+      null;
+  }
+
+  // The team's logo from this page, or the one the roundup API points to
+  function detailLogo(name, apiLogo) {
+    const src = LOGOS[canonName(name)] || (apiLogo ? (/^https?:/.test(apiLogo) ? apiLogo : "https://ball603.com" + apiLogo) : "");
+    if (!src) return el("span", "logo");
+    const img = el("img", "logo");
+    img.alt = "";
+    img.src = src;
+    img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+    return img;
+  }
+
+  // rg = the game from the roundup API (or null), base = the same game from the games API (or null)
+  function renderGameDetail(rg, base, date, loadFailed) {
+    const box = gameDetailEl;
+    box.innerHTML = "";
+    const away = rg ? rg.away_team : base.visitor;
+    const home = rg ? rg.home_team : base.home;
+    const aS = toNum(rg ? rg.away_score : (base.score ? base.score[0] : null));
+    const hS = toNum(rg ? rg.home_score : (base.score ? base.score[1] : null));
+    const scored = Number.isFinite(aS) && Number.isFinite(hS) && (rg ? rg.played !== false : base.final);
+    const ls = rg && rg.line_score;
+
+    // Status and date
+    let status;
+    if (scored) {
+      const ot = ls && ls.overtimes ? ls.overtimes : (rg && /ot/i.test(rg.status || "") ? 1 : 0);
+      status = "Final" + (ot ? (ot === 1 ? "/OT" : "/" + ot + "OT") : "");
+    } else {
+      status = (rg && rg.time && /\d/.test(rg.time) ? rg.time : base && base.time) || "Not played yet";
+    }
+    const gender = (rg && rg.gender) || (base && base.gender) || "";
+    const division = rg && rg.division ? rg.division : "";
+    box.appendChild(el("div", "gd-status", status));
+    box.appendChild(el("div", "gd-sub", [
+      new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
+      gender, division
+    ].filter(Boolean).join(", ")));
+
+    // Teams and score, home team on top like the Home screen
+    const teamsBox = el("div", "gd-teams");
+    [
+      { name: home, at: "@", pts: hS, opp: aS, logo: rg && rg.home_logo },
+      { name: away, at: "", pts: aS, opp: hS, logo: rg && rg.away_logo }
+    ].forEach(t => {
+      const row = el("div", "gd-side");
+      row.appendChild(el("span", "at", t.at));
+      row.appendChild(teamBadge(t.name, null, "gd-name", detailLogo(t.name, t.logo)));
+      row.appendChild(el("span", "gd-score" + (scored && t.pts > t.opp ? " win" : ""), scored ? String(t.pts) : ""));
+      teamsBox.appendChild(row);
+    });
+    box.appendChild(teamsBox);
+
+    if (!scored) {
+      box.appendChild(el("p", "empty", "Quarter scores and scorers will show up here after the game."));
+      return;
+    }
+    if (!rg) {
+      box.appendChild(el("p", "empty", loadFailed
+        ? "Couldn't load the quarter scores and scorers right now."
+        : "No quarter scores or scorers have been added for this game yet."));
+      return;
+    }
+
+    // Score by quarter
+    box.appendChild(el("h2", "gd-h", "Score by quarter"));
+    const homeLine = ls && Array.isArray(ls.home) ? ls.home : [];
+    const awayLine = ls && Array.isArray(ls.away) ? ls.away : [];
+    const n = Math.max(homeLine.length, awayLine.length);
+    if (!n) {
+      box.appendChild(el("p", "empty", "Quarter scores haven't been added for this game."));
+    } else {
+      const ot = Math.max(ls.overtimes || 0, n > 4 ? n - 4 : 0);
+      const regular = n - ot;
+      const labels = Array.from({ length: n }, (_, i) =>
+        i < regular ? (regular === 2 ? ["1st", "2nd"][i] : "Q" + (i + 1)) : (ot === 1 ? "OT" : "OT" + (i - regular + 1)));
+      const wrap = el("div", "gtable-wrap");
+      const tbl = el("table", "gtable");
+      const head = tbl.createTHead().insertRow();
+      head.appendChild(el("th", "", ""));
+      labels.concat("T").forEach(l => head.appendChild(el("th", "num", l)));
+      const body = tbl.createTBody();
+      [[home, homeLine, hS], [away, awayLine, aS]].forEach(([name, line, total]) => {
+        const tr = body.insertRow();
+        const th = el("th", "", name);
+        th.scope = "row";
+        tr.appendChild(th);
+        for (let i = 0; i < n; i++) tr.appendChild(el("td", "num", line[i] === undefined || line[i] === null ? "" : String(line[i])));
+        tr.appendChild(el("td", "num total", String(total)));
+      });
+      wrap.appendChild(tbl);
+      box.appendChild(wrap);
+    }
+
+    // Scorers
+    box.appendChild(el("h2", "gd-h", "Scorers"));
+    const scorers = rg.scorers || {};
+    [[home, scorers.home, rg.home_logo], [away, scorers.away, rg.away_logo]].forEach(([name, list, logo]) => {
+      const h = el("div", "gd-team-h");
+      h.appendChild(detailLogo(name, logo));
+      h.appendChild(el("span", "", name));
+      box.appendChild(h);
+      if (!Array.isArray(list) || !list.length) {
+        box.appendChild(el("p", "empty", "No scorers added yet."));
+        return;
+      }
+      const showThrees = list.some(x => x.threes !== null && x.threes !== undefined);
+      const wrap = el("div", "gtable-wrap");
+      const tbl = el("table", "gtable");
+      const head = tbl.createTHead().insertRow();
+      ["#", "Player", "PTS"].concat(showThrees ? ["3PT"] : []).forEach((l, i) => head.appendChild(el("th", i > 1 ? "num" : "", l)));
+      const body = tbl.createTBody();
+      list.forEach(x => {
+        const tr = body.insertRow();
+        tr.appendChild(el("td", "", x.jersey === null || x.jersey === undefined ? "" : String(x.jersey)));
+        tr.appendChild(el("td", "", String(x.name || "")));
+        tr.appendChild(el("td", "num total", x.points === null || x.points === undefined ? "" : String(x.points)));
+        if (showThrees) tr.appendChild(el("td", "num", x.threes === null || x.threes === undefined ? "" : String(x.threes)));
+      });
+      wrap.appendChild(tbl);
+      box.appendChild(wrap);
+    });
+  }
+
+  async function showGame(date, id) {
+    ["home", "standings"].forEach(n => { document.getElementById("panel-" + n).hidden = true; });
+    tabsEl.hidden = true;
+    gamePanel.hidden = false;
+    window.scrollTo(0, 0);
+    gameDetailEl.innerHTML = "";
+    gameDetailEl.appendChild(el("p", "empty", "Loading game…"));
+
+    const base = games ? games.find(g => g.id === id) || null : null;
+    const list = await loadRoundup(date);
+    if (location.hash !== "#game/" + date + "/" + id) return;   // the visitor has already moved on
+    const rg = list ? findRoundupGame(list, id, base) : null;
+    if (!rg && !base) {
+      gameDetailEl.innerHTML = "";
+      gameDetailEl.appendChild(el("p", "empty", list === null ? "Couldn't load the game details right now." : "Couldn't find this game."));
+      return;
+    }
+    renderGameDetail(rg, base, date, list === null);
+  }
+
+  // A team's page: record, ratings and the full schedule with scores and predictions
+  function renderTeamPage(team) {
+    const box = gameDetailEl;
+    box.innerHTML = "";
+    const shown = displayNames.get(team) || team;
+
+    const head = el("div", "tp-head");
+    head.appendChild(logoEl(shown));
+    const text = el("div", "");
+    text.appendChild(el("h2", "tp-name", shown));
+    const names = rows.length ? rows[0].map(h => h.trim()) : [];
+    const row = rows.slice(1).find(r => canonName(r[names.indexOf("Name")]) === team);
+    if (row) {
+      const stats = el("div", "tp-stats");
+      [["Record", row[names.indexOf("Win")] + "-" + row[names.indexOf("Loss")]],
+       ["RPI", row[names.indexOf("RPI")]],
+       ["Wtd RPI", row[names.indexOf("Wtd RPI")]]].forEach(([label, value]) => {
+        if (!value) return;
+        const item = el("span", "", label + " ");
+        item.appendChild(el("b", "", value));
+        stats.appendChild(item);
+      });
+      text.appendChild(stats);
+    }
+    head.appendChild(text);
+    box.appendChild(head);
+
+    box.appendChild(el("h2", "gd-h", "Schedule"));
+    const mine = games
+      .filter(g => canonName(g.visitor) === team || canonName(g.home) === team)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : minutesOf(a.time) - minutesOf(b.time)));
+    if (!mine.length) {
+      box.appendChild(el("p", "empty", "No games on the schedule yet."));
+      return;
+    }
+    mine.forEach(g => box.appendChild(gameCard(g, { showDate: true, self: team })));
+  }
+
+  function showTeam(raw) {
+    ["home", "standings"].forEach(n => { document.getElementById("panel-" + n).hidden = true; });
+    tabsEl.hidden = true;
+    gamePanel.hidden = false;
+    gameDetailEl.innerHTML = "";
+    let name = raw;
+    try { name = decodeURIComponent(raw); } catch (e) { /* use it as written */ }
+    const team = TEAM_BY_LOWER.get(canonName(name).toLowerCase());
+    if (!team) {
+      gameDetailEl.appendChild(el("p", "empty", "Couldn't find this team."));
+      return;
+    }
+    if (games === null && !gamesError) {      // route() runs again once the games have loaded
+      gameDetailEl.appendChild(el("p", "empty", "Loading schedule…"));
+      return;
+    }
+    if (gamesError) {
+      gameDetailEl.appendChild(el("p", "empty", "Couldn't load the schedule right now."));
+      return;
+    }
+    renderTeamPage(team);
+    window.scrollTo(0, scrolls.get(hashKey()) || 0);
+  }
+
+  function openGame(g) {
+    if (!g.id) return;
+    rememberScroll();
+    cameFromApp = true;
+    location.hash = "game/" + g.date + "/" + g.id;
+  }
+
+  // ---------- Tabs and page routing ----------
   function showTab(name, updateHash) {
     ["home", "standings"].forEach(n => {
       const on = n === name;
@@ -586,10 +941,24 @@
     }
   }
 
+  // #game/<date>/<game id> is a game page, #team/<name> is a team page; anything else is Home or Standings
+  function route() {
+    const m = /^#game\/(\d{4}-\d{2}-\d{2})\/([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (m) { showGame(m[1], m[2]); return; }
+    const t = /^#team\/(.+)$/.exec(location.hash);
+    if (t) { showTeam(t[1]); return; }
+    gamePanel.hidden = true;
+    tabsEl.hidden = false;
+    showTab(location.hash === "#standings" ? "standings" : "home", false);
+    window.scrollTo(0, scrolls.get(hashKey()) || 0);
+  }
+
   filterEl.addEventListener("input", render);
   document.getElementById("tab-home").addEventListener("click", () => showTab("home", true));
   document.getElementById("tab-standings").addEventListener("click", () => showTab("standings", true));
-  showTab(location.hash === "#standings" ? "standings" : "home", false);
+  document.getElementById("back").addEventListener("click", () => { if (cameFromApp) history.back(); else location.hash = ""; });
+  window.addEventListener("hashchange", route);
+  route();
   document.getElementById("title").addEventListener("click", () => location.reload());
   loadGames();
 </script>
