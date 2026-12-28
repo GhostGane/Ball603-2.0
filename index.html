@@ -94,34 +94,10 @@
   .day-date { color: var(--muted); font-size: .95rem; font-weight: 400; }
   .games .empty { margin: 0 0 .5rem; color: var(--muted); }
   .game { margin-bottom: .6rem; padding: .6rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .game.clickable { cursor: pointer; transition: border-color .15s; }
-  .game.clickable:hover { border-color: var(--accent); }
-  .game.clickable:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-  #panel-game { max-width: 44rem; margin: 0 auto; }
+  #panel-team { max-width: 44rem; margin: 0 auto; }
   .back { min-height: 44px; margin: .25rem 0 .75rem; padding: .5rem .25rem; border: 0; background: none; color: var(--accent); font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; }
-  .gd-status { font-size: 1.15rem; font-weight: 700; }
-  .gd-sub { margin-top: .1rem; color: var(--muted); font-size: .95rem; }
-  .gd-teams { margin: 1rem 0 .5rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .gd-side { display: grid; grid-template-columns: .9rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem 0; }
-  .gd-side .at { color: var(--muted); }
-  .gd-name { display: flex; align-items: center; gap: .6rem; min-width: 0; font-size: 1.1rem; }
-  .gd-name span { overflow-wrap: anywhere; }
-  .gd-name .logo { width: 36px; height: 36px; }
-  .gd-score { color: var(--muted); font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .gd-score.win { color: var(--text); }
-  .gd-h { margin: 1.6rem 0 .5rem; font-size: 1.15rem; }
-  .gd-team-h { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 600; }
-  .gd-team-h .logo { width: 24px; height: 24px; }
-  .gd-note, #game-detail .empty { color: var(--muted); }
-  .gtable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .gtable { width: 100%; border-collapse: collapse; }
-  .gtable th, .gtable td { padding: .55rem .6rem; border-bottom: 1px solid var(--line); text-align: left; font-size: .95rem; font-weight: 400; }
-  .gtable thead th { background: #16264a; color: var(--muted); font-weight: 600; }
-  .gtable tbody th { font-weight: 600; }
-  .gtable .num { text-align: center; font-variant-numeric: tabular-nums; }
-  .gtable .total { font-weight: 700; }
-  .gtable tr:last-child th, .gtable tr:last-child td { border-bottom: 0; }
+  .page-h { margin: 1.6rem 0 .5rem; font-size: 1.15rem; }
+  #team-detail .empty { color: var(--muted); }
 
   .game-meta { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .2rem; color: var(--muted); font-size: .85rem; }
   .record { margin: .25rem 0 0; padding: .9rem 1rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -142,6 +118,7 @@
   .side .prob.wrong { color: var(--bad); }
   .side.me .tname { font-weight: 700; }
   .teamlink { color: inherit; text-decoration: none; }
+  .side .teamlink, .teamname.teamlink { display: inline-flex; justify-self: start; max-width: 100%; vertical-align: middle; }
   .teamlink:hover span:last-child { text-decoration: underline; }
   .teamlink:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
@@ -151,17 +128,32 @@
   .tp-stats { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin-top: .15rem; color: var(--muted); font-size: .95rem; }
   .tp-stats b { color: var(--text); }
   .table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  #table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  #table th, #table td { padding: .5rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: clamp(.7rem, 1.6vw, 1rem); }
-  #table th { font-weight: 600; background: #16264a; position: sticky; top: 0; }
-  #table tr:last-child td { border-bottom: none; }
+  .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .data-table th, .data-table td { padding: .5rem .5rem; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: clamp(.7rem, 1.6vw, 1rem); }
+  .data-table th { font-weight: 600; background: #16264a; position: sticky; top: 0; }
+  .data-table tr:last-child td { border-bottom: none; }
 
   /* Phones: same table as desktop, scrolls sideways */
   @media (max-width: 700px) {
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    #table { table-layout: auto; min-width: 40rem; }
-    #table th, #table td { padding: .6rem .75rem; font-size: .9rem; white-space: nowrap; }
+    .data-table { table-layout: auto; min-width: 40rem; }
+    .data-table th, .data-table td { padding: .6rem .75rem; font-size: .9rem; white-space: nowrap; }
   }
+
+  /* Standings: grouped column headings like a league table */
+  .standings { table-layout: auto; }
+  .standings th.num, .standings td.num, .standings td.rank { text-align: center; }
+  .standings td.rank { width: 2.5rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .standings th.grp { text-align: center; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .standings th.grp.reg { color: #ff7a1a; }
+  .standings th[rowspan] { vertical-align: bottom; }
+  .standings .gstart { border-left: 1px solid var(--line); }
+  .standings td { font-variant-numeric: tabular-nums; }
+  .standings tr.cutline td { padding: 0; border-bottom: 0; }
+  .cutbar { display: flex; align-items: center; gap: .5rem; padding: .25rem .6rem; color: #ff7a1a; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .cutbar::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: #ff7a1a; }
+  .standings .streak-w { color: var(--good); font-weight: 600; }
+  .standings .streak-l { color: var(--bad); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -172,6 +164,7 @@
   <div class="tabs" id="tabs" role="tablist" aria-label="Sections">
     <button class="tab" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="panel-home">Home</button>
     <button class="tab" id="tab-standings" type="button" role="tab" aria-selected="false" aria-controls="panel-standings">Standings</button>
+    <button class="tab" id="tab-rpi" type="button" role="tab" aria-selected="false" aria-controls="panel-rpi">RPI</button>
   </div>
 
   <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
@@ -180,17 +173,27 @@
 
   <section id="panel-standings" role="tabpanel" aria-labelledby="tab-standings" hidden>
     <div class="toolbar">
+      <input type="search" id="sfilter" placeholder="Search team" aria-label="Search team">
+      <span class="hint">Tap a column heading to sort</span>
+    </div>
+    <div class="table-wrap">
+      <table id="stable" class="data-table standings"></table>
+    </div>
+  </section>
+
+  <section id="panel-rpi" role="tabpanel" aria-labelledby="tab-rpi" hidden>
+    <div class="toolbar">
       <input type="search" id="filter" placeholder="Search team" aria-label="Search team">
       <span class="hint">Tap a column heading to sort</span>
     </div>
     <div class="table-wrap">
-      <table id="table"></table>
+      <table id="table" class="data-table"></table>
     </div>
   </section>
 
-  <section id="panel-game" aria-label="Details" hidden>
+  <section id="panel-team" aria-label="Team" hidden>
     <button type="button" class="back" id="back">&larr; Back</button>
-    <div id="game-detail"></div>
+    <div id="team-detail"></div>
   </section>
 </main>
 
@@ -252,17 +255,19 @@
   };
 
   // Weighted win %: a road win counts more than a home win, and a home loss hurts more than a road loss
+  // The top teams in the standings make the playoffs; a bar marks the cutoff
+  const PLAYOFF_SPOTS = 16;
+
   // The prediction record counts games from this day on
   const RECORD_START = "2026-12-14";
-
-  // Quarter scores and scorers come from this API; ask it for one day with ?date=YYYY-MM-DD
-  const ROUNDUP_URL = "https://ball603.com/.netlify/functions/roundup";
 
   const WEIGHT = { homeWin: 0.6, awayWin: 1.4, homeLoss: 1.4, awayLoss: 0.6 };
 
   const statusEl = document.getElementById("status");
   const tableEl = document.getElementById("table");
   const filterEl = document.getElementById("filter");
+  const stableEl = document.getElementById("stable");
+  const sfilterEl = document.getElementById("sfilter");
   const gamesEl = document.getElementById("games");
   let rows = [];
   let finishedGames = [];   // every finished game with a score
@@ -275,7 +280,7 @@
   let gamesError = false;
   let record = { correct: 0, wrong: 0 };   // how often the favorite won
 
-  // Standings table. Click a column heading to sort by it; click it again to flip the order.
+  // RPI table. Click a column heading to sort by it; click it again to flip the order.
   let sortKey = "Wtd RPI", sortDir = -1;   // -1 = high to low, 1 = low to high
   let refocus = null;
 
@@ -526,6 +531,148 @@
     return { correct, wrong };
   }
 
+  // ---------- Standings ----------
+  // Regular season, postseason and overall records (with home, away and streak) for every team.
+  // "Rating" is 4 points for every regular-season win and 0 for a loss, divided by the games played
+  // (so a perfect team is 4.000). Teams are ranked on it.
+  function computeStandings(stats) {
+    const log = new Map(TEAMS.map(t => [t, []]));
+    finishedGames.forEach(g => {
+      const v = canonName(g.visitor), h = canonName(g.home);
+      const [vs, hs] = g.score;
+      if (log.has(v)) log.get(v).push({ date: g.date, time: g.time, away: true, won: vs > hs, playoff: g.playoff });
+      if (log.has(h)) log.get(h).push({ date: g.date, time: g.time, away: false, won: hs > vs, playoff: g.playoff });
+    });
+    const rec = list => ({ w: list.filter(x => x.won).length, l: list.filter(x => !x.won).length });
+    const table = TEAMS.map(team => {
+      const list = log.get(team).slice().sort((a, b) =>
+        a.date < b.date ? -1 : a.date > b.date ? 1 : minutesOf(a.time) - minutesOf(b.time));
+      let streak = 0;   // positive = wins in a row, negative = losses in a row
+      list.forEach(x => { streak = x.won ? (streak > 0 ? streak + 1 : 1) : (streak < 0 ? streak - 1 : -1); });
+      const st = stats.get(team);
+      const reg = rec(list.filter(x => !x.playoff));
+      return {
+        team, name: displayNames.get(team) || team,
+        reg, post: rec(list.filter(x => x.playoff)),
+        overall: rec(list), home: rec(list.filter(x => !x.away)), away: rec(list.filter(x => x.away)),
+        streak,
+        rating: reg.w + reg.l ? round(4 * reg.w / (reg.w + reg.l), 6) : null,
+        wrpi: st && st.wrpi !== null ? st.wrpi : null     // only used to break ties
+      };
+    });
+    // Rank: rating, then regular-season wins, then Wtd RPI, then name
+    const num = v => (v === null ? -1 : v);
+    table.slice()
+      .sort((a, b) => num(b.rating) - num(a.rating) || b.reg.w - a.reg.w || num(b.wrpi) - num(a.wrpi) || a.name.localeCompare(b.name))
+      .forEach((r, i) => { r.rank = i + 1; });
+    return table;
+  }
+
+  const STANDINGS_COLS = [
+    { key: "rank", label: "#", cls: "rank" },
+    { key: "team", label: "Team" },
+    { key: "reg", label: "Record", group: "Regular season", gstart: true },
+    { key: "rating", label: "Rating", group: "Regular season" },
+    { key: "post", label: "Record", group: "Postseason", gstart: true },
+    { key: "overall", label: "Record", group: "Overall", gstart: true },
+    { key: "home", label: "Home", group: "Overall" },
+    { key: "away", label: "Away", group: "Overall" },
+    { key: "streak", label: "Streak", group: "Overall" }
+  ];
+  let standings = [];
+  let sSortKey = "rank", sSortDir = 1, sRefocus = null;
+
+  // What a standings row is sorted on (null = no value, which always goes last)
+  function standingsKey(row, key) {
+    if (key === "rank") return [row.rank];
+    if (key === "team") return [row.name.toLowerCase()];
+    if (key === "rating") return row.rating === null ? null : [row.rating];
+    if (key === "streak") return row.streak === 0 ? null : [row.streak];
+    const r = row[key];
+    return r.w + r.l ? [r.w / (r.w + r.l), r.w] : null;
+  }
+
+  function renderStandings() {
+    stableEl.innerHTML = "";
+    if (!standings.length) return;
+    const q = sfilterEl.value.trim().toLowerCase();
+    const shown = standings.filter(r => !q || r.name.toLowerCase().includes(q)).sort((x, y) => {
+      const kx = standingsKey(x, sSortKey), ky = standingsKey(y, sSortKey);
+      if (!kx || !ky) return (kx ? -1 : 0) + (ky ? 1 : 0) || x.rank - y.rank;
+      for (let i = 0; i < kx.length; i++) {
+        if (kx[i] !== ky[i]) return (kx[i] < ky[i] ? -1 : 1) * sSortDir;
+      }
+      return x.rank - y.rank;
+    });
+
+    // Headings: group names on top (Regular season, Postseason, Overall), column names underneath
+    const sortCell = c => {
+      const th = document.createElement("th");
+      th.className = [c.gstart ? "gstart" : "", c.cls || "", c.group ? "num" : ""].filter(Boolean).join(" ");
+      th.setAttribute("aria-sort", c.key === sSortKey ? (sSortDir === 1 ? "ascending" : "descending") : "none");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sort";
+      btn.dataset.key = c.key;
+      btn.textContent = c.label + (c.key === sSortKey ? (sSortDir === 1 ? " ▲" : " ▼") : "");
+      btn.addEventListener("click", () => {
+        if (sSortKey === c.key) sSortDir = -sSortDir;
+        else { sSortKey = c.key; sSortDir = c.key === "rank" || c.key === "team" ? 1 : -1; }
+        sRefocus = c.key;
+        renderStandings();
+      });
+      th.appendChild(btn);
+      return th;
+    };
+    const thead = stableEl.createTHead();
+    const top = thead.insertRow(), bottom = thead.insertRow();
+    STANDINGS_COLS.filter(c => !c.group).forEach(c => { const th = sortCell(c); th.rowSpan = 2; top.appendChild(th); });
+    const groups = [];
+    STANDINGS_COLS.filter(c => c.group).forEach(c => {
+      const last = groups[groups.length - 1];
+      if (last && last.label === c.group) last.span++; else groups.push({ label: c.group, span: 1 });
+    });
+    groups.forEach(g => {
+      const th = el("th", "grp gstart" + (g.label === "Regular season" ? " reg" : ""), g.label);
+      th.colSpan = g.span;
+      top.appendChild(th);
+    });
+    STANDINGS_COLS.filter(c => c.group).forEach(c => bottom.appendChild(sortCell(c)));
+
+    const tbody = stableEl.createTBody();
+    let prev = null;
+    shown.forEach(row => {
+      // A bar between the playoff teams and the rest (only while the table is in rank order)
+      if (prev && sSortKey === "rank" && (prev.rank <= PLAYOFF_SPOTS) !== (row.rank <= PLAYOFF_SPOTS)) {
+        const cut = tbody.insertRow();
+        cut.className = "cutline";
+        const cell = cut.insertCell();
+        cell.colSpan = STANDINGS_COLS.length;
+        cell.appendChild(el("div", "cutbar", "Playoff cutoff"));
+      }
+      prev = row;
+      const tr = tbody.insertRow();
+      STANDINGS_COLS.forEach(c => {
+        const td = tr.insertCell();
+        if (c.gstart) td.classList.add("gstart");
+        if (c.key === "rank") { td.classList.add("rank"); td.textContent = String(row.rank); }
+        else if (c.key === "team") td.appendChild(teamBadge(row.name, null, "teamname", logoEl(row.name)));
+        else if (c.key === "rating") { td.classList.add("num"); td.textContent = row.rating === null ? "–" : row.rating.toFixed(3); }
+        else if (c.key === "streak") {
+          td.classList.add("num");
+          td.textContent = row.streak > 0 ? "W" + row.streak : row.streak < 0 ? "L" + (-row.streak) : "–";
+          if (row.streak) td.classList.add(row.streak > 0 ? "streak-w" : "streak-l");
+        } else { td.classList.add("num"); td.textContent = row[c.key].w + "-" + row[c.key].l; }
+      });
+    });
+
+    if (sRefocus) {
+      const btn = [...stableEl.querySelectorAll("button.sort")].find(b => b.dataset.key === sRefocus);
+      if (btn) btn.focus();
+      sRefocus = null;
+    }
+  }
+
   async function loadGames() {
     statusEl.className = "";
     statusEl.textContent = "Loading…";
@@ -547,9 +694,12 @@
       finishedGames = games.filter(g => g.final && g.score);
       ratingCache.clear();
       loadPicks();
-      rows = ratingsToRows(computeRatings(finishedGames));
+      const stats = computeRatings(finishedGames);
+      rows = ratingsToRows(stats);
+      standings = computeStandings(stats);
       record = predictionRecord();
       render();
+      renderStandings();
     } catch (err) {
       gamesError = true;
       statusEl.className = "error";
@@ -558,7 +708,7 @@
     }
     renderGames();
     savePicks();
-    if (/^#(game|team)\//.test(location.hash)) route();
+    if (location.hash.startsWith("#team/")) route();
   }
 
   // A team's name and logo. The 26 teams link to their own page (except the team whose page this is).
@@ -629,16 +779,6 @@
       card.appendChild(row);
     });
 
-    if (g.id) {
-      card.classList.add("clickable");
-      card.tabIndex = 0;
-      card.setAttribute("role", "link");
-      card.setAttribute("aria-label", hName + " vs " + vName + ", game details");
-      card.addEventListener("click", () => openGame(g));
-      card.addEventListener("keydown", e => {
-        if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGame(g); }
-      });
-    }
     return card;
   }
 
@@ -686,183 +826,19 @@
     if (unmatched.size) console.warn("Games without a prediction (a team has no rating yet):", [...unmatched]);
   }
 
-  // ---------- Game page: quarter scores and scorers ----------
-  const roundups = new Map();   // date -> promise of that day's games (null if they couldn't be loaded)
-  const gamePanel = document.getElementById("panel-game");
-  const gameDetailEl = document.getElementById("game-detail");
+  // ---------- Team pages ----------
+  const teamPanel = document.getElementById("panel-team");
+  const teamDetailEl = document.getElementById("team-detail");
   const tabsEl = document.getElementById("tabs");
   let cameFromApp = false;
   const scrolls = new Map();   // page (its #hash) -> how far it was scrolled when the visitor left it
   const hashKey = () => (location.hash === "#" ? "" : location.hash);
   function rememberScroll() { scrolls.set(hashKey(), window.scrollY); }
-
-  function loadRoundup(date) {
-    if (!roundups.has(date)) {
-      roundups.set(date, fetch(ROUNDUP_URL + "?date=" + encodeURIComponent(date), { cache: "no-store" })
-        .then(res => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
-        .then(data => {
-          if (!data || !Array.isArray(data.games)) throw new Error("Unexpected response from the roundup API");
-          if (data.date && data.date !== date) throw new Error("The roundup API answered with " + data.date + " instead of " + date);
-          return data.games;
-        })
-        .catch(err => { console.error(err); roundups.delete(date); return null; }));
-    }
-    return roundups.get(date);
-  }
-
-  const norm = n => String(n || "").trim().toLowerCase();
-  function findRoundupGame(list, id, base) {
-    return list.find(x => x.game_id === id) ||
-      (base ? list.find(x => norm(x.away_team) === norm(base.visitor) && norm(x.home_team) === norm(base.home)) : null) ||
-      null;
-  }
-
-  // The team's logo from this page, or the one the roundup API points to
-  function detailLogo(name, apiLogo) {
-    const src = LOGOS[canonName(name)] || (apiLogo ? (/^https?:/.test(apiLogo) ? apiLogo : "https://ball603.com" + apiLogo) : "");
-    if (!src) return el("span", "logo");
-    const img = el("img", "logo");
-    img.alt = "";
-    img.src = src;
-    img.addEventListener("error", () => { img.style.visibility = "hidden"; });
-    return img;
-  }
-
-  // rg = the game from the roundup API (or null), base = the same game from the games API (or null)
-  function renderGameDetail(rg, base, date, loadFailed) {
-    const box = gameDetailEl;
-    box.innerHTML = "";
-    const away = rg ? rg.away_team : base.visitor;
-    const home = rg ? rg.home_team : base.home;
-    const aS = toNum(rg ? rg.away_score : (base.score ? base.score[0] : null));
-    const hS = toNum(rg ? rg.home_score : (base.score ? base.score[1] : null));
-    const scored = Number.isFinite(aS) && Number.isFinite(hS) && (rg ? rg.played !== false : base.final);
-    const ls = rg && rg.line_score;
-
-    // Status and date
-    let status;
-    if (scored) {
-      const ot = ls && ls.overtimes ? ls.overtimes : (rg && /ot/i.test(rg.status || "") ? 1 : 0);
-      status = "Final" + (ot ? (ot === 1 ? "/OT" : "/" + ot + "OT") : "");
-    } else {
-      status = (rg && rg.time && /\d/.test(rg.time) ? rg.time : base && base.time) || "Not played yet";
-    }
-    const gender = (rg && rg.gender) || (base && base.gender) || "";
-    const division = rg && rg.division ? rg.division : "";
-    box.appendChild(el("div", "gd-status", status));
-    box.appendChild(el("div", "gd-sub", [
-      new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }),
-      gender, division
-    ].filter(Boolean).join(", ")));
-
-    // Teams and score, home team on top like the Home screen
-    const teamsBox = el("div", "gd-teams");
-    [
-      { name: home, at: "@", pts: hS, opp: aS, logo: rg && rg.home_logo },
-      { name: away, at: "", pts: aS, opp: hS, logo: rg && rg.away_logo }
-    ].forEach(t => {
-      const row = el("div", "gd-side");
-      row.appendChild(el("span", "at", t.at));
-      row.appendChild(teamBadge(t.name, null, "gd-name", detailLogo(t.name, t.logo)));
-      row.appendChild(el("span", "gd-score" + (scored && t.pts > t.opp ? " win" : ""), scored ? String(t.pts) : ""));
-      teamsBox.appendChild(row);
-    });
-    box.appendChild(teamsBox);
-
-    if (!scored) {
-      box.appendChild(el("p", "empty", "Quarter scores and scorers will show up here after the game."));
-      return;
-    }
-    if (!rg) {
-      box.appendChild(el("p", "empty", loadFailed
-        ? "Couldn't load the quarter scores and scorers right now."
-        : "No quarter scores or scorers have been added for this game yet."));
-      return;
-    }
-
-    // Score by quarter
-    box.appendChild(el("h2", "gd-h", "Score by quarter"));
-    const homeLine = ls && Array.isArray(ls.home) ? ls.home : [];
-    const awayLine = ls && Array.isArray(ls.away) ? ls.away : [];
-    const n = Math.max(homeLine.length, awayLine.length);
-    if (!n) {
-      box.appendChild(el("p", "empty", "Quarter scores haven't been added for this game."));
-    } else {
-      const ot = Math.max(ls.overtimes || 0, n > 4 ? n - 4 : 0);
-      const regular = n - ot;
-      const labels = Array.from({ length: n }, (_, i) =>
-        i < regular ? (regular === 2 ? ["1st", "2nd"][i] : "Q" + (i + 1)) : (ot === 1 ? "OT" : "OT" + (i - regular + 1)));
-      const wrap = el("div", "gtable-wrap");
-      const tbl = el("table", "gtable");
-      const head = tbl.createTHead().insertRow();
-      head.appendChild(el("th", "", ""));
-      labels.concat("T").forEach(l => head.appendChild(el("th", "num", l)));
-      const body = tbl.createTBody();
-      [[home, homeLine, hS], [away, awayLine, aS]].forEach(([name, line, total]) => {
-        const tr = body.insertRow();
-        const th = el("th", "", name);
-        th.scope = "row";
-        tr.appendChild(th);
-        for (let i = 0; i < n; i++) tr.appendChild(el("td", "num", line[i] === undefined || line[i] === null ? "" : String(line[i])));
-        tr.appendChild(el("td", "num total", String(total)));
-      });
-      wrap.appendChild(tbl);
-      box.appendChild(wrap);
-    }
-
-    // Scorers
-    box.appendChild(el("h2", "gd-h", "Scorers"));
-    const scorers = rg.scorers || {};
-    [[home, scorers.home, rg.home_logo], [away, scorers.away, rg.away_logo]].forEach(([name, list, logo]) => {
-      const h = el("div", "gd-team-h");
-      h.appendChild(detailLogo(name, logo));
-      h.appendChild(el("span", "", name));
-      box.appendChild(h);
-      if (!Array.isArray(list) || !list.length) {
-        box.appendChild(el("p", "empty", "No scorers added yet."));
-        return;
-      }
-      const showThrees = list.some(x => x.threes !== null && x.threes !== undefined);
-      const wrap = el("div", "gtable-wrap");
-      const tbl = el("table", "gtable");
-      const head = tbl.createTHead().insertRow();
-      ["#", "Player", "PTS"].concat(showThrees ? ["3PT"] : []).forEach((l, i) => head.appendChild(el("th", i > 1 ? "num" : "", l)));
-      const body = tbl.createTBody();
-      list.forEach(x => {
-        const tr = body.insertRow();
-        tr.appendChild(el("td", "", x.jersey === null || x.jersey === undefined ? "" : String(x.jersey)));
-        tr.appendChild(el("td", "", String(x.name || "")));
-        tr.appendChild(el("td", "num total", x.points === null || x.points === undefined ? "" : String(x.points)));
-        if (showThrees) tr.appendChild(el("td", "num", x.threes === null || x.threes === undefined ? "" : String(x.threes)));
-      });
-      wrap.appendChild(tbl);
-      box.appendChild(wrap);
-    });
-  }
-
-  async function showGame(date, id) {
-    ["home", "standings"].forEach(n => { document.getElementById("panel-" + n).hidden = true; });
-    tabsEl.hidden = true;
-    gamePanel.hidden = false;
-    window.scrollTo(0, 0);
-    gameDetailEl.innerHTML = "";
-    gameDetailEl.appendChild(el("p", "empty", "Loading game…"));
-
-    const base = games ? games.find(g => g.id === id) || null : null;
-    const list = await loadRoundup(date);
-    if (location.hash !== "#game/" + date + "/" + id) return;   // the visitor has already moved on
-    const rg = list ? findRoundupGame(list, id, base) : null;
-    if (!rg && !base) {
-      gameDetailEl.innerHTML = "";
-      gameDetailEl.appendChild(el("p", "empty", list === null ? "Couldn't load the game details right now." : "Couldn't find this game."));
-      return;
-    }
-    renderGameDetail(rg, base, date, list === null);
-  }
+  const TABS = ["home", "standings", "rpi"];
 
   // A team's page: record, ratings and the full schedule with scores and predictions
   function renderTeamPage(team) {
-    const box = gameDetailEl;
+    const box = teamDetailEl;
     box.innerHTML = "";
     const shown = displayNames.get(team) || team;
 
@@ -873,21 +849,21 @@
     const names = rows.length ? rows[0].map(h => h.trim()) : [];
     const row = rows.slice(1).find(r => canonName(r[names.indexOf("Name")]) === team);
     if (row) {
-      const stats = el("div", "tp-stats");
+      const statsBox = el("div", "tp-stats");
       [["Record", row[names.indexOf("Win")] + "-" + row[names.indexOf("Loss")]],
        ["RPI", row[names.indexOf("RPI")]],
        ["Wtd RPI", row[names.indexOf("Wtd RPI")]]].forEach(([label, value]) => {
         if (!value) return;
         const item = el("span", "", label + " ");
         item.appendChild(el("b", "", value));
-        stats.appendChild(item);
+        statsBox.appendChild(item);
       });
-      text.appendChild(stats);
+      text.appendChild(statsBox);
     }
     head.appendChild(text);
     box.appendChild(head);
 
-    box.appendChild(el("h2", "gd-h", "Schedule"));
+    box.appendChild(el("h2", "page-h", "Schedule"));
     const mine = games
       .filter(g => canonName(g.visitor) === team || canonName(g.home) === team)
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : minutesOf(a.time) - minutesOf(b.time)));
@@ -899,63 +875,55 @@
   }
 
   function showTeam(raw) {
-    ["home", "standings"].forEach(n => { document.getElementById("panel-" + n).hidden = true; });
+    TABS.forEach(n => { document.getElementById("panel-" + n).hidden = true; });
     tabsEl.hidden = true;
-    gamePanel.hidden = false;
-    gameDetailEl.innerHTML = "";
+    teamPanel.hidden = false;
+    teamDetailEl.innerHTML = "";
     let name = raw;
     try { name = decodeURIComponent(raw); } catch (e) { /* use it as written */ }
     const team = TEAM_BY_LOWER.get(canonName(name).toLowerCase());
     if (!team) {
-      gameDetailEl.appendChild(el("p", "empty", "Couldn't find this team."));
+      teamDetailEl.appendChild(el("p", "empty", "Couldn't find this team."));
       return;
     }
     if (games === null && !gamesError) {      // route() runs again once the games have loaded
-      gameDetailEl.appendChild(el("p", "empty", "Loading schedule…"));
+      teamDetailEl.appendChild(el("p", "empty", "Loading schedule…"));
       return;
     }
     if (gamesError) {
-      gameDetailEl.appendChild(el("p", "empty", "Couldn't load the schedule right now."));
+      teamDetailEl.appendChild(el("p", "empty", "Couldn't load the schedule right now."));
       return;
     }
     renderTeamPage(team);
     window.scrollTo(0, scrolls.get(hashKey()) || 0);
   }
 
-  function openGame(g) {
-    if (!g.id) return;
-    rememberScroll();
-    cameFromApp = true;
-    location.hash = "game/" + g.date + "/" + g.id;
-  }
-
   // ---------- Tabs and page routing ----------
   function showTab(name, updateHash) {
-    ["home", "standings"].forEach(n => {
+    TABS.forEach(n => {
       const on = n === name;
       document.getElementById("tab-" + n).setAttribute("aria-selected", String(on));
       document.getElementById("panel-" + n).hidden = !on;
     });
     if (updateHash) {
-      history.replaceState(null, "", name === "standings" ? "#standings" : location.pathname + location.search);
+      history.replaceState(null, "", name === "home" ? location.pathname + location.search : "#" + name);
     }
   }
 
-  // #game/<date>/<game id> is a game page, #team/<name> is a team page; anything else is Home or Standings
+  // #team/<name> is a team page; #standings and #rpi are tabs; anything else is Home
   function route() {
-    const m = /^#game\/(\d{4}-\d{2}-\d{2})\/([A-Za-z0-9_-]+)$/.exec(location.hash);
-    if (m) { showGame(m[1], m[2]); return; }
     const t = /^#team\/(.+)$/.exec(location.hash);
     if (t) { showTeam(t[1]); return; }
-    gamePanel.hidden = true;
+    teamPanel.hidden = true;
     tabsEl.hidden = false;
-    showTab(location.hash === "#standings" ? "standings" : "home", false);
+    const name = location.hash.slice(1);
+    showTab(TABS.includes(name) ? name : "home", false);
     window.scrollTo(0, scrolls.get(hashKey()) || 0);
   }
 
   filterEl.addEventListener("input", render);
-  document.getElementById("tab-home").addEventListener("click", () => showTab("home", true));
-  document.getElementById("tab-standings").addEventListener("click", () => showTab("standings", true));
+  sfilterEl.addEventListener("input", renderStandings);
+  TABS.forEach(n => document.getElementById("tab-" + n).addEventListener("click", () => showTab(n, true)));
   document.getElementById("back").addEventListener("click", () => { if (cameFromApp) history.back(); else location.hash = ""; });
   window.addEventListener("hashchange", route);
   route();
